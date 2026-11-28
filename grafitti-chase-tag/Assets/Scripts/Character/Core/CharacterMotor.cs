@@ -34,6 +34,16 @@ public class CharacterMotor : MonoBehaviour
     [Header("Slide Collider")]
     [SerializeField] private float slideColliderHeight = 1.0f;
 
+    [Header("Post-Action Ground Recovery")]
+    [SerializeField, Min(0f)]
+    private float postActionGroundRecoveryDistance = 0.75f;
+
+    [SerializeField, Min(0f)]
+    private float postActionGroundRecoveryTolerance = 0.02f;
+
+    [SerializeField, Min(0f)]
+    private float postActionGroundClearance = 0.015f;
+
     [Header("Slide Movement Runtime")]
     private Vector3 slideForwardDirection;
 
@@ -916,6 +926,8 @@ public class CharacterMotor : MonoBehaviour
         slideExitStarted = false;
 
         slideExitAnimationCompleted = false;
+        // Recover only after the standing collider has been restored.
+        RecoverAfterActionLanding();
     }
     
     private bool CanRestoreStandingCollider()
@@ -966,6 +978,89 @@ public class CharacterMotor : MonoBehaviour
         }
 
         return !blocked;
+    }
+
+    // =========================================================
+    // POST-ACTION GROUND RECOVERY
+    // =========================================================
+
+    public void RecoverAfterActionLanding()
+    {
+        if (characterController == null ||
+            !characterController.enabled ||
+            IsSliding ||
+            (actionRuntime != null && actionRuntime.IsExecuting) ||
+            postActionGroundRecoveryDistance <= 0f)
+            return;
+
+        // Cast from above the character so this can recover a capsule that
+        // has passed partly or fully below the floor.
+        float halfHeight = characterController.height * 0.5f;
+        Vector3 rayOrigin = transform.position +
+            Vector3.up * (halfHeight + postActionGroundRecoveryDistance + 0.1f);
+
+        float rayLength = halfHeight + postActionGroundRecoveryDistance + 0.2f;
+
+        RaycastHit[] hits = Physics.RaycastAll(
+            rayOrigin, Vector3.down, rayLength,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+        bool foundGround = false;
+        RaycastHit bestHit = default;
+        float nearestDistance = float.PositiveInfinity;
+
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider == null ||
+                hit.collider.transform == transform ||
+                hit.collider.transform.IsChildOf(transform))
+                continue;
+
+            if (Vector3.Dot(hit.normal, Vector3.up) < 0.5f)
+                continue;
+
+            if (hit.distance < nearestDistance)
+            {
+                nearestDistance = hit.distance;
+                bestHit = hit;
+                foundGround = true;
+            }
+        }
+
+        if (!foundGround)
+            return;
+
+        Vector3 capsuleBottomLocal =
+            characterController.center - Vector3.up * halfHeight;
+
+        float capsuleBottomOffset =
+            transform.TransformPoint(capsuleBottomLocal).y - transform.position.y;
+
+        float desiredRootY =
+            bestHit.point.y - capsuleBottomOffset + postActionGroundClearance;
+
+        float correction = desiredRootY - transform.position.y;
+
+        if (correction <= postActionGroundRecoveryTolerance ||
+            correction > postActionGroundRecoveryDistance)
+            return;
+
+        Vector3 correctedPosition = transform.position;
+        correctedPosition.y += correction;
+
+        // A CharacterController cannot reliably depenetrate after its full
+        // capsule has crossed below a surface; reposition while disabled.
+        characterController.enabled = false;
+        transform.position = correctedPosition;
+        characterController.enabled = true;
+
+        verticalVelocity = settings != null ? settings.groundedVerticalVelocity : 0f;
+        isGrounded = false;
+        isJumping = false;
+
+        Debug.Log(
+            $"GROUND RECOVERY | Object={name} | Surface={bestHit.collider.name} | " +
+            $"Raised={correction:F3}m");
     }
 
     // =========================================================

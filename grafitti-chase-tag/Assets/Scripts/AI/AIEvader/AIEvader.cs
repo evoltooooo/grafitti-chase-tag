@@ -48,7 +48,7 @@ public class AIEvader
         !movement.IsPartialNavigationPath;
 
     private const float ThreatRecheckInterval = 0.2f;
-    private const float EscapeReevaluationInterval = 1.5f;
+    private const float EscapeReevaluationInterval = 3.0f;
     private const float DropSearchInterval = 0.75f;
     private const float PostClimbRecoveryWarningTime = 2.5f;
     private bool postClimbRecoveryWarningLogged;

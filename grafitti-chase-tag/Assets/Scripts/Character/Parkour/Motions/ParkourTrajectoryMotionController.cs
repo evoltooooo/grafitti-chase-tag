@@ -364,9 +364,18 @@ public class ParkourTrajectoryMotionController : MonoBehaviour
 
     private void ResetMotion()
     {
+        bool justFinishedVault =
+            lastParkourAction == ParkourActionType.Vault &&
+            actionInitialized;
+
         if (characterMotor != null)
+        {
             characterMotor.ResetParkourColliderVerticalOffset();
-        
+
+            if (justFinishedVault)
+                characterMotor.RecoverAfterActionLanding();
+        }
+
         previousClimbForwardProgress = 0f;
 
         currentProfile = null;
