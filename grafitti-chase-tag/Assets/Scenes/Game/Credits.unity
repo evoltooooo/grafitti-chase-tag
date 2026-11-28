@@ -732,8 +732,8 @@ MonoBehaviour:
   creditsContent: {fileID: 1775581089}
   returnButtonGroup: {fileID: 1772005178}
   autoScroll: 1
-  scrollSpeed: 70
-  scrollDistance: 900
+  scrollSpeed: 120
+  scrollDistance: 4000
   useUnscaledTime: 1
   hideButtonOnStart: 1
   buttonFadeDuration: 0.25
@@ -1100,6 +1100,7 @@ GameObject:
   - component: {fileID: 1772005178}
   - component: {fileID: 1772005180}
   - component: {fileID: 1772005179}
+  - component: {fileID: 1772005185}
   m_Layer: 5
   m_Name: ReturnButton
   m_TagString: Untagged
@@ -1266,6 +1267,20 @@ RectTransform:
   m_AnchoredPosition: {x: -645, y: -401.29}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1772005185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1772005177}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1775581088
 GameObject:
   m_ObjectHideFlags: 0

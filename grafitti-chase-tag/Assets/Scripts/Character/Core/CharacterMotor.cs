@@ -66,6 +66,9 @@ public class CharacterMotor : MonoBehaviour
     private Vector3 standingColliderCenter;
     private Collider lastSlideRestoreBlocker;
     private bool pendingPostActionGroundRecovery;
+    private bool pendingStandingColliderRestore;
+    private float nextColliderRestoreCheckTime;
+    private const float ColliderRestoreCheckInterval = 0.15f;
 
     public bool IsSliding { get; private set; }
 
@@ -639,14 +642,18 @@ public class CharacterMotor : MonoBehaviour
 
     public void ResetParkourColliderVerticalOffset()
     {
-        if (characterController == null)
+        if (characterController == null || IsSliding)
             return;
 
-        // Do not interfere with the crouched collider during Slide.
-        if (IsSliding)
+        // During an active parkour action this is a setup/reset call.
+        // Do not switch collider height while the action is still moving.
+        if (actionRuntime != null && actionRuntime.IsExecuting)
+        {
+            characterController.center = standingColliderCenter;
             return;
+        }
 
-        characterController.center = standingColliderCenter;
+        TryRestoreStandingColliderOrDefer();
     }
 
     private bool IsSlideActionActive()
@@ -884,28 +891,17 @@ public class CharacterMotor : MonoBehaviour
         if (!IsSliding)
             return;
 
-        bool canRestore = CanRestoreStandingCollider();
+        // End Slide movement independently from collider restoration.
+        // If standing is blocked, keep the short capsule temporarily while
+        // normal movement and the original velocity continue unchanged.
+        bool standingRestored = TryRestoreStandingColliderImmediately();
 
-        if (!canRestore)
+        if (!standingRestored)
         {
-            Debug.LogWarning(
-                $"SLIDE RESTORE BLOCKED | " +
-                $"Blocker={(lastSlideRestoreBlocker != null ? lastSlideRestoreBlocker.name : "Unknown")} | " +
-                $"Position={transform.position} | " +
-                $"Height={characterController.height}"
-            );
-
-            return;
+            SetTemporaryLowProfileCollider();
+            QueueStandingColliderRestore();
         }
 
-        characterController.height =
-            standingColliderHeight;
-
-        characterController.center =
-            standingColliderCenter;
-
-        // Guarantee that the original speed is restored
-        // before normal movement takes over.
         horizontalVelocity =
             slideForwardDirection * activeSlideInitialSpeed;
 
@@ -925,71 +921,75 @@ public class CharacterMotor : MonoBehaviour
 
         slideLoopStarted = false;
         slideExitStarted = false;
-
         slideExitAnimationCompleted = false;
-        // Recover only after the standing collider has been restored.
-        RecoverAfterActionLanding();
+
+        if (standingRestored)
+            RecoverAfterActionLanding();
     }
-    
-    private bool CanRestoreStandingCollider()
+
+    private void TryRestoreStandingColliderOrDefer()
+    {
+        if (TryRestoreStandingColliderImmediately())
+        {
+            pendingStandingColliderRestore = false;
+            RecoverAfterActionLanding();
+            return;
+        }
+
+        // Keep the bottom of the temporary capsule aligned with the
+        // standing capsule so the character does not pop vertically.
+        SetTemporaryLowProfileCollider();
+        QueueStandingColliderRestore();
+    }
+
+    private bool TryRestoreStandingColliderImmediately()
     {
         if (characterController == null ||
             !characterController.enabled)
-        {
-            lastSlideRestoreBlocker = null;
             return false;
-        }
 
-        float previousHeight = characterController.height;
-        Vector3 previousCenter = characterController.center;
-        Vector3 previousPosition = transform.position;
-        bool previousOverlapRecovery =
-            characterController.enableOverlapRecovery;
+        if (!HasStandingColliderClearance())
+            return false;
 
-        // Test the real standing capsule, not a separately approximated one.
         characterController.height = standingColliderHeight;
         characterController.center = standingColliderCenter;
-
-        // CharacterController's native overlap recovery is designed to
-        // depenetrate a controller that is already intersecting the world.
-        // Run a zero-distance move so it can resolve floor penetration
-        // before deciding that the standing pose is obstructed.
-        characterController.enableOverlapRecovery = true;
-        characterController.Move(Vector3.zero);
-        characterController.enableOverlapRecovery =
-            previousOverlapRecovery;
-
         Physics.SyncTransforms();
 
-        // Leave a small tolerance at the very bottom of the query capsule.
-        // This prevents ordinary support contact from being treated as an
-        // overhead/side obstruction, while still detecting meaningful
-        // penetration into the floor.
+        pendingStandingColliderRestore = false;
+        return true;
+    }
+
+    private bool HasStandingColliderClearance()
+    {
+        if (characterController == null)
+            return false;
+
+        float scaleY = Mathf.Abs(transform.lossyScale.y);
+        float scaleXZ = Mathf.Max(
+            Mathf.Abs(transform.lossyScale.x),
+            Mathf.Abs(transform.lossyScale.z)
+        );
+
+        float worldHeight = standingColliderHeight * scaleY;
+        float worldRadius = characterController.radius * scaleXZ;
+
         float inset = Mathf.Clamp(
-            characterController.skinWidth,
-            0.005f,
-            characterController.radius * 0.25f
-        );
-
-        float queryRadius = Mathf.Max(
+            characterController.skinWidth + 0.01f,
             0.01f,
-            characterController.radius - inset
+            worldRadius * 0.25f
         );
 
-        float halfHeight = Mathf.Max(
-            standingColliderHeight * 0.5f - inset,
-            queryRadius
-        );
+        float queryRadius = Mathf.Max(0.01f, worldRadius - inset);
+        float halfHeight = Mathf.Max(worldHeight * 0.5f, worldRadius);
+        float segment = Mathf.Max(0f, halfHeight - worldRadius);
 
         Vector3 worldCenter =
             transform.TransformPoint(standingColliderCenter);
 
-        Vector3 bottom = worldCenter +
-            Vector3.down * (halfHeight - queryRadius) +
-            Vector3.up * inset;
+        Vector3 bottom = worldCenter - transform.up * segment +
+            transform.up * inset;
 
-        Vector3 top = worldCenter +
-            Vector3.up * (halfHeight - queryRadius);
+        Vector3 top = worldCenter + transform.up * segment;
 
         Collider[] overlaps = Physics.OverlapCapsule(
             bottom,
@@ -999,34 +999,50 @@ public class CharacterMotor : MonoBehaviour
             QueryTriggerInteraction.Ignore
         );
 
-        lastSlideRestoreBlocker = null;
-
         foreach (Collider overlap in overlaps)
         {
-            if (overlap == characterController ||
+            if (overlap == null ||
+                overlap == characterController ||
                 overlap.transform == transform ||
                 overlap.transform.IsChildOf(transform))
-            {
                 continue;
-            }
 
-            lastSlideRestoreBlocker = overlap;
-            break;
-        }
-
-        if (lastSlideRestoreBlocker != null)
-        {
-            // Restore the original slide pose if a genuine obstruction
-            // prevents standing. Also undo any partial depenetration.
-            transform.position = previousPosition;
-            characterController.height = previousHeight;
-            characterController.center = previousCenter;
-            Physics.SyncTransforms();
             return false;
         }
 
-        lastSlideRestoreBlocker = null;
         return true;
+    }
+
+    private void SetTemporaryLowProfileCollider()
+    {
+        if (characterController == null)
+            return;
+
+        float minimumHeight = characterController.radius * 2f;
+        float targetHeight = Mathf.Clamp(
+            slideColliderHeight,
+            minimumHeight,
+            standingColliderHeight
+        );
+
+        float standingBottom =
+            standingColliderCenter.y - standingColliderHeight * 0.5f;
+
+        characterController.height = targetHeight;
+        characterController.center = new Vector3(
+            standingColliderCenter.x,
+            standingBottom + targetHeight * 0.5f,
+            standingColliderCenter.z
+        );
+
+        Physics.SyncTransforms();
+    }
+
+    private void QueueStandingColliderRestore()
+    {
+        pendingStandingColliderRestore = true;
+        nextColliderRestoreCheckTime =
+            Time.time + ColliderRestoreCheckInterval;
     }
 
     // =========================================================
@@ -1048,10 +1064,27 @@ public class CharacterMotor : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!pendingPostActionGroundRecovery)
+        if (pendingStandingColliderRestore &&
+            !IsSliding &&
+            (actionRuntime == null || !actionRuntime.IsExecuting) &&
+            Time.time >= nextColliderRestoreCheckTime)
+        {
+            if (TryRestoreStandingColliderImmediately())
+            {
+                pendingStandingColliderRestore = false;
+                pendingPostActionGroundRecovery = true;
+            }
+            else
+            {
+                nextColliderRestoreCheckTime =
+                    Time.time + ColliderRestoreCheckInterval;
+            }
+        }
+
+        if (!pendingPostActionGroundRecovery ||
+            pendingStandingColliderRestore)
             return;
 
-        // Keep the request pending if another action or Slide is still active.
         if (IsSliding ||
             (actionRuntime != null && actionRuntime.IsExecuting))
             return;
@@ -1441,6 +1474,9 @@ public class CharacterMotor : MonoBehaviour
 
         transform.SetPositionAndRotation(position, rotation);
 
+        characterController.height = standingColliderHeight;
+        characterController.center = standingColliderCenter;
+
         characterController.enabled = wasEnabled;
 
         // Clear movement carried over from the previous round.
@@ -1452,6 +1488,7 @@ public class CharacterMotor : MonoBehaviour
         LocomotionAnimationValue = 0f;
 
         isJumping = false;
+        pendingPostActionGroundRecovery = false;
 
         hasWallContact = false;
         lastWallNormal = Vector3.zero;

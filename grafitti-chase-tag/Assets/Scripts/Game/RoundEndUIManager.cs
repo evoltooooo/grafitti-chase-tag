@@ -85,7 +85,7 @@ public class RoundEndUIManager : MonoBehaviour
         KillDisplaySequence();
 
         if (roundEndTitle != null)
-            roundEndTitle.text = $"ROUND {roundNumber} ENDED";
+            roundEndTitle.text = $"RONDE {roundNumber} SELESAI";
 
         if (elapsedTimeText != null)
         {

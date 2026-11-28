@@ -447,7 +447,7 @@ CanvasGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 49030606}
   m_Enabled: 1
-  m_Alpha: 1
+  m_Alpha: 0
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
@@ -1554,7 +1554,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Elapsed Time
+  m_text: Waktu berlalu
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6916c1bbee1a5ea4cabfbd58e53a7c85, type: 2}
   m_sharedMaterial: {fileID: 2229445481428724172, guid: 6916c1bbee1a5ea4cabfbd58e53a7c85, type: 2}
@@ -1900,12 +1900,12 @@ MonoBehaviour:
   roundDuration: 120
   intermissionDuration: 3
   pointsPerRound: 1
-  winsRequired: 5
+  winsRequired: 1
   maximumRounds: 5
   roundResultDuration: 6
   sceneNavigation: {fileID: 1854618609}
   roleShuffleController: {fileID: 865826467}
-  startingRole: 0
+  startingRole: 2
 --- !u!1 &214896949
 GameObject:
   m_ObjectHideFlags: 0
@@ -2291,10 +2291,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 49030607}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1920, y: 1080}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &274107169
 MonoBehaviour:
@@ -3312,10 +3312,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 49030607}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1920, y: 1080}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &502413180
 MonoBehaviour:
@@ -3710,6 +3710,7 @@ Transform:
   - {fileID: 1418470293}
   - {fileID: 114256185}
   - {fileID: 1854618610}
+  - {fileID: 1142465472}
   - {fileID: 635038582}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -5414,7 +5415,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Next tokens spawn in X seconds
+  m_text: Token selanjutnya dalam X detik
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 48423d68ee692dc40928c1f341f4dfba, type: 2}
   m_sharedMaterial: {fileID: -4211715125837012582, guid: 48423d68ee692dc40928c1f341f4dfba, type: 2}
@@ -6134,7 +6135,7 @@ CanvasGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 858505236}
   m_Enabled: 1
-  m_Alpha: 0
+  m_Alpha: 1
   m_Interactable: 0
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
@@ -6206,6 +6207,7 @@ GameObject:
   - component: {fileID: 863498533}
   - component: {fileID: 863498535}
   - component: {fileID: 863498536}
+  - component: {fileID: 863498537}
   m_Layer: 5
   m_Name: NoButton
   m_TagString: Untagged
@@ -6330,6 +6332,20 @@ MonoBehaviour:
   returnDuration: 0.15
   hoverEase: 27
   returnEase: 9
+--- !u!114 &863498537
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 863498531}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &863713000
 GameObject:
   m_ObjectHideFlags: 0
@@ -8125,7 +8141,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ARE YOU SURE?
+  m_text: Kamu yakin ingin keluar?
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 13f855ba2a261dd4185ac65f23900111, type: 2}
   m_sharedMaterial: {fileID: 7775258650644775114, guid: 13f855ba2a261dd4185ac65f23900111, type: 2}
@@ -8218,6 +8234,7 @@ GameObject:
   - component: {fileID: 1067697816}
   - component: {fileID: 1067697815}
   - component: {fileID: 1067697814}
+  - component: {fileID: 1067697818}
   m_Layer: 5
   m_Name: ExitButton
   m_TagString: Untagged
@@ -8356,6 +8373,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1067697812}
   m_CullTransparentMesh: 1
+--- !u!114 &1067697818
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1067697812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1068648520
 GameObject:
   m_ObjectHideFlags: 0
@@ -8719,7 +8750,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: EXIT GAME
+  m_text: KELUAR
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 13f855ba2a261dd4185ac65f23900111, type: 2}
   m_sharedMaterial: {fileID: 7775258650644775114, guid: 13f855ba2a261dd4185ac65f23900111, type: 2}
@@ -9030,6 +9061,7 @@ GameObject:
   - component: {fileID: 1131623679}
   - component: {fileID: 1131623681}
   - component: {fileID: 1131623682}
+  - component: {fileID: 1131623683}
   m_Layer: 5
   m_Name: YesButton
   m_TagString: Untagged
@@ -9154,6 +9186,20 @@ MonoBehaviour:
   returnDuration: 0.15
   hoverEase: 27
   returnEase: 9
+--- !u!114 &1131623683
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1131623677}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1139689921
 GameObject:
   m_ObjectHideFlags: 0
@@ -9222,6 +9268,52 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraFadeTarget
   targetRenderers:
   - {fileID: 565499816}
+--- !u!1 &1142465471
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1142465472}
+  - component: {fileID: 1142465473}
+  m_Layer: 0
+  m_Name: GameplayCursorController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1142465472
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1142465471}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -16.51004, y: -1.4181399, z: 6.13556}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 534005917}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1142465473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1142465471}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b6c3f025f9d7de44880189a28bbffee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameplayCursorController
+  roundManager: {fileID: 180384352}
+  pauseManager: {fileID: 677708225}
 --- !u!1 &1144635982
 GameObject:
   m_ObjectHideFlags: 0
@@ -9347,7 +9439,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: YES
+  m_text: YA
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 13f855ba2a261dd4185ac65f23900111, type: 2}
   m_sharedMaterial: {fileID: 7775258650644775114, guid: 13f855ba2a261dd4185ac65f23900111, type: 2}
@@ -9445,6 +9537,7 @@ GameObject:
   - component: {fileID: 1192592163}
   - component: {fileID: 1192592162}
   - component: {fileID: 1192592161}
+  - component: {fileID: 1192592164}
   m_Layer: 5
   m_Name: ExitButton
   m_TagString: Untagged
@@ -9573,6 +9666,20 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &1192592164
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1192592157}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1198890990
 GameObject:
   m_ObjectHideFlags: 0
@@ -11373,7 +11480,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: This round you are...
+  m_text: Ronde ini kamu adalah...
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6916c1bbee1a5ea4cabfbd58e53a7c85, type: 2}
   m_sharedMaterial: {fileID: 2229445481428724172, guid: 6916c1bbee1a5ea4cabfbd58e53a7c85, type: 2}
@@ -11543,7 +11650,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: NO
+  m_text: TIDAK
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 13f855ba2a261dd4185ac65f23900111, type: 2}
   m_sharedMaterial: {fileID: 7775258650644775114, guid: 13f855ba2a261dd4185ac65f23900111, type: 2}
@@ -11636,6 +11743,7 @@ GameObject:
   - component: {fileID: 1640918229}
   - component: {fileID: 1640918228}
   - component: {fileID: 1640918227}
+  - component: {fileID: 1640918230}
   m_Layer: 5
   m_Name: ResumeButton
   m_TagString: Untagged
@@ -11764,6 +11872,20 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &1640918230
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640918223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1641193859
 GameObject:
   m_ObjectHideFlags: 0
@@ -14748,6 +14870,7 @@ GameObject:
   - component: {fileID: 2050233610}
   - component: {fileID: 2050233609}
   - component: {fileID: 2050233608}
+  - component: {fileID: 2050233612}
   m_Layer: 5
   m_Name: SettingsButton
   m_TagString: Untagged
@@ -14876,6 +14999,20 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
+--- !u!114 &2050233612
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2050233606}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &2054067763
 GameObject:
   m_ObjectHideFlags: 0

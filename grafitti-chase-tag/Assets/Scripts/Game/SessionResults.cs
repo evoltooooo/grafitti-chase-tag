@@ -16,11 +16,11 @@ public static class SessionResults
         ElapsedTime = elapsedTime;
 
         if (playerScore > aiScore)
-            Winner = "PLAYER WINS!";
+            Winner = "PLAYER MENANG!";
         else if (aiScore > playerScore)
-            Winner = "AI WINS!";
+            Winner = "AI MENANG!";
         else
-            Winner = "DRAW!";
+            Winner = "SERI!";
     }
 
     public static void Reset()

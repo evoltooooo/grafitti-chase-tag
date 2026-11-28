@@ -114,7 +114,7 @@ public class RoleShuffleController : MonoBehaviour
         overlayGroup.alpha = 0f;
 
         if (infoText != null)
-            infoText.text = "This round you are...";
+            infoText.text = "Ronde ini kamu adalah...";
 
         ResetTitleScales();
         SetTitle(null);

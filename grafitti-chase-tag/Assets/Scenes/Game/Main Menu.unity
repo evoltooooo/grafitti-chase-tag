@@ -936,6 +936,7 @@ GameObject:
   - component: {fileID: 293644379}
   - component: {fileID: 293644378}
   - component: {fileID: 293644381}
+  - component: {fileID: 293644382}
   m_Layer: 5
   m_Name: PrevButton
   m_TagString: Untagged
@@ -1074,6 +1075,20 @@ MonoBehaviour:
   returnDuration: 0.15
   hoverEase: 27
   returnEase: 9
+--- !u!114 &293644382
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 293644376}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &302991436
 GameObject:
   m_ObjectHideFlags: 0
@@ -1087,6 +1102,7 @@ GameObject:
   - component: {fileID: 302991439}
   - component: {fileID: 302991438}
   - component: {fileID: 302991441}
+  - component: {fileID: 302991442}
   m_Layer: 5
   m_Name: NextButton
   m_TagString: Untagged
@@ -1225,6 +1241,20 @@ MonoBehaviour:
   returnDuration: 0.15
   hoverEase: 27
   returnEase: 9
+--- !u!114 &302991442
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302991436}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &310547259
 GameObject:
   m_ObjectHideFlags: 0
@@ -1243,7 +1273,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &310547260
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1439,7 +1469,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &505724869
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3232,6 +3262,7 @@ GameObject:
   - component: {fileID: 1202033671}
   - component: {fileID: 1202033672}
   - component: {fileID: 1202033673}
+  - component: {fileID: 1202033674}
   m_Layer: 5
   m_Name: ExitButton
   m_TagString: Untagged
@@ -3393,11 +3424,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonHoverScale
   hoverScaleMultiplier: 1.1
-  hoverColor: {r: 0.90943396, g: 0.8926166, b: 0.69837666, a: 1}
+  hoverColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   hoverDuration: 0.15
   returnDuration: 0.15
   hoverEase: 27
   returnEase: 9
+--- !u!114 &1202033674
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1202033666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1268368183
 GameObject:
   m_ObjectHideFlags: 0
@@ -3455,7 +3500,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: XX:XX
+  m_text: '-'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 48423d68ee692dc40928c1f341f4dfba, type: 2}
   m_sharedMaterial: {fileID: -4211715125837012582, guid: 48423d68ee692dc40928c1f341f4dfba, type: 2}
@@ -3548,6 +3593,7 @@ GameObject:
   - component: {fileID: 1269022715}
   - component: {fileID: 1269022714}
   - component: {fileID: 1269022713}
+  - component: {fileID: 1269022717}
   m_Layer: 5
   m_Name: ExitButton
   m_TagString: Untagged
@@ -3686,6 +3732,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1269022711}
   m_CullTransparentMesh: 1
+--- !u!114 &1269022717
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1269022711}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1298998467
 GameObject:
   m_ObjectHideFlags: 0
@@ -3836,6 +3896,7 @@ GameObject:
   - component: {fileID: 1337728753}
   - component: {fileID: 1337728752}
   - component: {fileID: 1337728751}
+  - component: {fileID: 1337728754}
   m_Layer: 5
   m_Name: SettingsButton
   m_TagString: Untagged
@@ -3903,7 +3964,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonHoverScale
   hoverScaleMultiplier: 1.1
-  hoverColor: {r: 0.90943396, g: 0.89097595, b: 0.6777857, a: 1}
+  hoverColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   hoverDuration: 0.15
   returnDuration: 0.15
   hoverEase: 27
@@ -3964,6 +4025,20 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &1337728754
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1337728748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1384310077
 GameObject:
   m_ObjectHideFlags: 0
@@ -4052,6 +4127,7 @@ GameObject:
   - component: {fileID: 1405469203}
   - component: {fileID: 1405469202}
   - component: {fileID: 1405469201}
+  - component: {fileID: 1405469204}
   m_Layer: 5
   m_Name: GuideButton
   m_TagString: Untagged
@@ -4119,7 +4195,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonHoverScale
   hoverScaleMultiplier: 1.1
-  hoverColor: {r: 0.90943396, g: 0.8926166, b: 0.69837666, a: 1}
+  hoverColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   hoverDuration: 0.15
   returnDuration: 0.15
   hoverEase: 27
@@ -4180,6 +4256,20 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &1405469204
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1405469198}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1459273418
 GameObject:
   m_ObjectHideFlags: 0
@@ -4791,6 +4881,7 @@ GameObject:
   - component: {fileID: 1559086139}
   - component: {fileID: 1559086138}
   - component: {fileID: 1559086141}
+  - component: {fileID: 1559086142}
   m_Layer: 5
   m_Name: ExitButton
   m_TagString: Untagged
@@ -4929,6 +5020,20 @@ MonoBehaviour:
   returnDuration: 0.15
   hoverEase: 27
   returnEase: 9
+--- !u!114 &1559086142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1559086136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1572664112
 GameObject:
   m_ObjectHideFlags: 0
@@ -5455,6 +5560,7 @@ GameObject:
   - component: {fileID: 1785156965}
   - component: {fileID: 1785156966}
   - component: {fileID: 1785156967}
+  - component: {fileID: 1785156968}
   m_Layer: 5
   m_Name: CreditsButton
   m_TagString: Untagged
@@ -5616,11 +5722,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonHoverScale
   hoverScaleMultiplier: 1.1
-  hoverColor: {r: 0.90943396, g: 0.8926166, b: 0.69837666, a: 1}
+  hoverColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   hoverDuration: 0.15
   returnDuration: 0.15
   hoverEase: 27
   returnEase: 9
+--- !u!114 &1785156968
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1785156960}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1802405639
 GameObject:
   m_ObjectHideFlags: 0
@@ -5636,6 +5756,7 @@ GameObject:
   - component: {fileID: 1802405644}
   - component: {fileID: 1802405646}
   - component: {fileID: 1802405645}
+  - component: {fileID: 1802405647}
   m_Layer: 5
   m_Name: PlayButton
   m_TagString: Untagged
@@ -5797,11 +5918,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonHoverScale
   hoverScaleMultiplier: 1.1
-  hoverColor: {r: 0.90943396, g: 0.8926166, b: 0.69837666, a: 1}
+  hoverColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   hoverDuration: 0.15
   returnDuration: 0.15
   hoverEase: 27
   returnEase: 9
+--- !u!114 &1802405647
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1802405639}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00ca23857f9ccce4ea0a10e4c9e7f2a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIButtonCursorHover
+  hoverCursor: {fileID: 2800000, guid: bd40ac10b10df514197713829e478d16, type: 3}
+  hotspot: {x: 0, y: 0}
 --- !u!1 &1806366928
 GameObject:
   m_ObjectHideFlags: 0
@@ -7141,7 +7276,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: X rounds
+  m_text: '-'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 48423d68ee692dc40928c1f341f4dfba, type: 2}
   m_sharedMaterial: {fileID: -4211715125837012582, guid: 48423d68ee692dc40928c1f341f4dfba, type: 2}

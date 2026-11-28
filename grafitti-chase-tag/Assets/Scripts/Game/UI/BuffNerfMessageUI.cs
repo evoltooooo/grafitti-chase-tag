@@ -110,7 +110,7 @@ public class BuffNerfMessageUI : MonoBehaviour
         }
 
         messageText.text =
-            $"Next tokens spawn in {secondsRemaining} seconds";
+            $"Token selanjutnya dalam {secondsRemaining} detik";
 
         // Change color during the final countdown.
         messageText.color =
