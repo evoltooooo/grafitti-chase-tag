@@ -107,11 +107,6 @@ public class AITokenEvaluator
         targetPosition = selectedPosition;
         isPursuingToken = true;
 
-        Debug.Log(
-            $"AI TOKEN TARGET SELECTED | Role={context.Role} | " +
-            $"Token={targetToken.TokenData.TokenId} | " +
-            $"Position={targetPosition}",
-            actionController);
 
         if (!navigation.UpdateWaypoint(context.Position))
         {

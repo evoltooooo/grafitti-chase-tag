@@ -449,6 +449,5 @@ public class AIChaser
 
         navigation.ClearPath();
 
-        Debug.Log("AI CHASER RESET | Ready for new round");
     }
 }

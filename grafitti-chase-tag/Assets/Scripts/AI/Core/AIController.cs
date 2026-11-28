@@ -339,6 +339,5 @@ public class AIController : MonoBehaviour
         if (actionController != null)
             actionController.SetMovementIntent(default);
 
-        Debug.Log("AI CONTROLLER RESET | New round", this);
     }
 }

@@ -167,9 +167,6 @@ public class AIEvader
             threatRecheckTimer = 0f;
             escapeReevaluationTimer = 0f;
 
-            Debug.Log(
-                $"AI EVADER POST-CLIMB RECOVERY COMPLETE | " +
-                $"Position={context.Position}");
         }
         dropCooldownTimer = Mathf.Max(
             0f,
@@ -242,7 +239,6 @@ public class AIEvader
                     escapeDestination);
                 if (!destinationAccepted)
                 {
-                    Debug.Log("EVADER DESTINATION REJECTED");
                     movement.RegisterFailedAttempt();
                 }
 
@@ -528,7 +524,6 @@ public class AIEvader
 
     private void AbortDrop(string reason)
     {
-        Debug.Log($"EVADER DROP ABORTED | Reason={reason}");
 
         dropPhase = DropPhase.None;
         dropPhaseTimer = 0f;
@@ -568,6 +563,5 @@ public class AIEvader
 
         movement.InvalidateDestination();
 
-        Debug.Log("AI EVADER RESET | New round");
     }
 }

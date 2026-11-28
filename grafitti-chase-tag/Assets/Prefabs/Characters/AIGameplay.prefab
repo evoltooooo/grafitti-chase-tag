@@ -407,7 +407,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5669090101347309960}
   - component: {fileID: 7457083407907940723}
-  - component: {fileID: 1149409032563469315}
   - component: {fileID: 6872611785136902895}
   - component: {fileID: 1690186734765636408}
   - component: {fileID: 401968688573732563}
@@ -492,29 +491,6 @@ CharacterController:
   m_SkinWidth: 0.03
   m_MinMoveDistance: 0.001
   m_Center: {x: 0, y: 1, z: 0}
---- !u!136 &1149409032563469315
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4972831596086426673}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.2
-  m_Height: 1.6
-  m_Direction: 1
-  m_Center: {x: 0, y: 1, z: 0}
 --- !u!95 &6872611785136902895
 Animator:
   serializedVersion: 7
@@ -594,6 +570,8 @@ MonoBehaviour:
     m_Bits: 256
   maximumEvaderDropHeight: 6
   dropApproachDistance: 0.6
+  buffNerfManager: {fileID: 0}
+  characterBuffNerf: {fileID: 0}
 --- !u!114 &5727845548614407745
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -640,6 +618,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 8192
   slideColliderHeight: 1
+  postActionGroundRecoveryDistance: 0.75
+  postActionGroundRecoveryTolerance: 0.02
+  postActionGroundClearance: 0.015
 --- !u!114 &808855142318127759
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -103,7 +103,6 @@ public class StageIntroDirector : MonoBehaviour
 
         playableDirector.Play();
 
-        Debug.Log("STAGE INTRO | Timeline started.");
     }
 
     private void OnSkipIntroPressed()
@@ -118,7 +117,6 @@ public class StageIntroDirector : MonoBehaviour
             if (skipHintText != null)
                 skipHintText.gameObject.SetActive(true);
 
-            Debug.Log("STAGE INTRO | Skip instruction revealed.");
 
             return;
         }
@@ -128,7 +126,6 @@ public class StageIntroDirector : MonoBehaviour
 
     private void SkipIntro()
     {
-        Debug.Log("STAGE INTRO | Intro skipped by player.");
 
         CompleteIntro();
     }
@@ -141,7 +138,6 @@ public class StageIntroDirector : MonoBehaviour
         if (introCompleted)
             return;
 
-        Debug.Log("STAGE INTRO | Timeline finished naturally.");
 
         CompleteIntro();
     }
@@ -196,10 +192,6 @@ public class StageIntroDirector : MonoBehaviour
 
         roundManager.StartGameAfterIntro();
 
-        Debug.Log(
-            "STAGE INTRO | Entire cutscene terminated. " +
-            "Fade Animator disabled. Starting gameplay preparation."
-        );
     }
 
     private void OnDestroy()

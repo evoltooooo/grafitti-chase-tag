@@ -43,9 +43,6 @@ public class LoadingSceneController : MonoBehaviour
 
         float loadingStartTime = Time.realtimeSinceStartup;
 
-        Debug.Log(
-            $"LOADING SCENE | Loading destination: {destinationScene}"
-        );
 
         AsyncOperation operation =
             SceneManager.LoadSceneAsync(destinationScene);
@@ -80,9 +77,6 @@ public class LoadingSceneController : MonoBehaviour
         while (!operation.isDone)
             yield return null;
 
-        Debug.Log(
-            $"LOADING SCENE | Destination activated: {destinationScene}"
-        );
 
         // Game End handles its own fade-in after its video is ready.
         if (destinationScene == "Game End")

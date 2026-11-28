@@ -96,10 +96,6 @@ public class PoleSpinAnimationController : MonoBehaviour
                     releaseStart
                 );
 
-                Debug.Log(
-                    $"POLE SPIN RELEASE START | Normalized={releaseStart:0.000}",
-                    this
-                );
             }
 
             AnimatorStateInfo releaseState =
@@ -129,11 +125,6 @@ public class PoleSpinAnimationController : MonoBehaviour
         {
             controllingPoleSpin = true;
 
-            Debug.Log(
-                $"POLE SPIN ANIMATION START | " +
-                $"Playing start section 0.000->{startEnd:0.000}",
-                this
-            );
 
             return;
         }

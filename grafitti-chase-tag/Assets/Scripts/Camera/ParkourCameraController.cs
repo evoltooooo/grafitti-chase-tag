@@ -263,10 +263,6 @@ public class ParkourCameraController : MonoBehaviour
         // Disable manual orbit input during Pole Spin.
         inputAxisController.enabled = false;
 
-        Debug.Log(
-            "POLE SPIN CAMERA | Overhead transition started.",
-            this
-        );
     }
 
     private void UpdatePoleSpinCamera()
@@ -345,10 +341,6 @@ public class ParkourCameraController : MonoBehaviour
         poleSpinReturnStartTop =
             orbitalFollow.Orbits.Top;
 
-        Debug.Log(
-            "POLE SPIN CAMERA | Returning to normal orbit.",
-            this
-        );
     }
 
     private void UpdatePoleSpinCameraReturn()
@@ -424,10 +416,6 @@ public class ParkourCameraController : MonoBehaviour
         inputAxisController.enabled =
             wasInputControllerEnabled;
 
-        Debug.Log(
-            "POLE SPIN CAMERA | Normal orbit restored.",
-            this
-        );
     }
 
     private void RestorePoleSpinCameraImmediately()

@@ -10,7 +10,6 @@ public class CharacterParkourInput : MonoBehaviour
 
     private void Awake()
     {
-        Debug.Log("CharacterParkourInput AWAKE", this);
 
         if (actionController == null)
             actionController = GetComponent<CharacterActionController>();
@@ -18,7 +17,6 @@ public class CharacterParkourInput : MonoBehaviour
 
     private void OnEnable()
     {
-        Debug.Log("CharacterParkourInput ENABLED", this);
 
         if (inputSettings == null)
         {
@@ -52,7 +50,6 @@ public class CharacterParkourInput : MonoBehaviour
 
     private void OnDisable()
     {
-        Debug.Log("CharacterParkourInput DISABLED", this);
 
         if (inputSettings == null)
             return;

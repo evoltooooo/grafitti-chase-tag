@@ -932,52 +932,100 @@ public class CharacterMotor : MonoBehaviour
     
     private bool CanRestoreStandingCollider()
     {
+        if (characterController == null ||
+            !characterController.enabled)
+        {
+            lastSlideRestoreBlocker = null;
+            return false;
+        }
+
+        float previousHeight = characterController.height;
+        Vector3 previousCenter = characterController.center;
+        Vector3 previousPosition = transform.position;
+        bool previousOverlapRecovery =
+            characterController.enableOverlapRecovery;
+
+        // Test the real standing capsule, not a separately approximated one.
+        characterController.height = standingColliderHeight;
+        characterController.center = standingColliderCenter;
+
+        // CharacterController's native overlap recovery is designed to
+        // depenetrate a controller that is already intersecting the world.
+        // Run a zero-distance move so it can resolve floor penetration
+        // before deciding that the standing pose is obstructed.
+        characterController.enableOverlapRecovery = true;
+        characterController.Move(Vector3.zero);
+        characterController.enableOverlapRecovery =
+            previousOverlapRecovery;
+
+        Physics.SyncTransforms();
+
+        // Leave a small tolerance at the very bottom of the query capsule.
+        // This prevents ordinary support contact from being treated as an
+        // overhead/side obstruction, while still detecting meaningful
+        // penetration into the floor.
+        float inset = Mathf.Clamp(
+            characterController.skinWidth,
+            0.005f,
+            characterController.radius * 0.25f
+        );
+
+        float queryRadius = Mathf.Max(
+            0.01f,
+            characterController.radius - inset
+        );
+
+        float halfHeight = Mathf.Max(
+            standingColliderHeight * 0.5f - inset,
+            queryRadius
+        );
+
         Vector3 worldCenter =
             transform.TransformPoint(standingColliderCenter);
 
-        float radius = characterController.radius;
-
-        float halfHeight = Mathf.Max(
-            standingColliderHeight * 0.5f,
-            radius
-        );
-
         Vector3 bottom = worldCenter +
-            Vector3.down * (halfHeight - radius);
+            Vector3.down * (halfHeight - queryRadius) +
+            Vector3.up * inset;
 
         Vector3 top = worldCenter +
-            Vector3.up * (halfHeight - radius);
+            Vector3.up * (halfHeight - queryRadius);
 
         Collider[] overlaps = Physics.OverlapCapsule(
             bottom,
             top,
-            radius,
+            queryRadius,
             Physics.DefaultRaycastLayers,
             QueryTriggerInteraction.Ignore
         );
 
-        bool blocked = false;
+        lastSlideRestoreBlocker = null;
 
         foreach (Collider overlap in overlaps)
         {
-            // Ignore this character's own colliders.
-            if (overlap.transform == transform ||
+            if (overlap == characterController ||
+                overlap.transform == transform ||
                 overlap.transform.IsChildOf(transform))
             {
                 continue;
             }
 
-            blocked = true;
-
             lastSlideRestoreBlocker = overlap;
+            break;
         }
 
-        if (!blocked)
+        if (lastSlideRestoreBlocker != null)
         {
-            lastSlideRestoreBlocker = null;
+            // Restore the original slide pose if a genuine obstruction
+            // prevents standing. Also undo any partial depenetration.
+            transform.position = previousPosition;
+            characterController.height = previousHeight;
+            characterController.center = previousCenter;
+            Physics.SyncTransforms();
+            return false;
         }
 
-        return !blocked;
+        lastSlideRestoreBlocker = null;
+        return true;
     }
 
     // =========================================================
@@ -1058,9 +1106,6 @@ public class CharacterMotor : MonoBehaviour
         isGrounded = false;
         isJumping = false;
 
-        Debug.Log(
-            $"GROUND RECOVERY | Object={name} | Surface={bestHit.collider.name} | " +
-            $"Raised={correction:F3}m");
     }
 
     // =========================================================

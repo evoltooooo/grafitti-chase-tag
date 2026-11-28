@@ -94,12 +94,6 @@ public class BuffNerfToken : MonoBehaviour
         bool effectApplied =
             characterEffects.TryApplyToken(tokenData);
 
-        Debug.Log(
-            $"TOKEN COLLECTED | Character={other.transform.root.name} | " +
-            $"Token={tokenData.DisplayName} | " +
-            $"EffectApplied={effectApplied}",
-            this
-        );
 
        // Spawn pickup VFX around the collecting character.
         if (tokenData.PickupVfxPrefab != null)

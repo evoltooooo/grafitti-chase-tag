@@ -284,11 +284,6 @@ public class CharacterActionExecutor : MonoBehaviour
 
         SetActionState(actionData);
 
-        Debug.Log(
-            $"WALL REBOUND EXECUTED | " +
-            $"PreviousState={currentState} | " +
-            $"NewState={actionData.actionState}"
-        );
 
         return true;
     }

@@ -157,11 +157,6 @@ public class CharacterVFXController : MonoBehaviour
                         Vector3.up
                     );
 
-                    Debug.Log(
-                        $"LANDING SHOCKWAVE | " +
-                        $"Fall Height={fallHeight:F2} | " +
-                        $"Falling Duration={fallingDuration:F2}"
-                    );
                 }
             }
 
@@ -513,11 +508,6 @@ public class CharacterVFXController : MonoBehaviour
             direction.normalized
         );
 
-        Debug.Log(
-            $"TARGET CONTACT DUST | " +
-            $"Position={contactPosition:F3} | " +
-            $"Direction={direction.normalized:F3}"
-        );
     }
 
     public void PlayTargetContactShockwave(
@@ -529,11 +519,6 @@ public class CharacterVFXController : MonoBehaviour
             surfaceNormal
         );
 
-        Debug.Log(
-            $"TARGET CONTACT SHOCKWAVE | " +
-            $"Position={contactPosition:F3} | " +
-            $"Normal={surfaceNormal.normalized:F3}"
-        );
     }
 
     private void SpawnShockwaveAt(

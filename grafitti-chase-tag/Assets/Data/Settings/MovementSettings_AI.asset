@@ -19,13 +19,13 @@ MonoBehaviour:
   acceleration: 30
   deceleration: 25
   rotationSpeed: 15
-  jumpHeight: 2.5
+  jumpHeight: 1.5
   gravity: -20
   groundedVerticalVelocity: -2
   airControl: 0.5
   sprintStaminaPerSecond: 5
-  jumpStaminaCost: 25
-  wallReboundMinSpeed: 6
-  wallReboundSpeed: 7
+  jumpStaminaCost: 30
+  wallReboundMinSpeed: 7
+  wallReboundSpeed: 3
   wallReboundCooldown: 0.2
   wallReboundMaxApproachAngle: 60

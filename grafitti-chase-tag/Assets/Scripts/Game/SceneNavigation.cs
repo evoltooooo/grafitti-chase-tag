@@ -174,7 +174,6 @@ public class SceneNavigation : MonoBehaviour
     private void QuitApplication()
     {
 #if UNITY_EDITOR
-        Debug.Log("EXIT GAME | Exit is available in a built game.");
 #else
         Application.Quit();
 #endif

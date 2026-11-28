@@ -155,16 +155,6 @@ public class PoleSpinMotionController : MonoBehaviour
 
         actionInitialized = !waitingForTargetMatch;
 
-        Debug.Log(
-            $"POLE SPIN MOTION STARTED | " +
-            $"WaitingForTargetMatch={waitingForTargetMatch} | " +
-            $"Pivot={poleSpinPivot} | " +
-            $"Radius={poleSpinRadius:F2} | " +
-            $"Angle={poleSpinAngle:F2} | " +
-            $"Clockwise={poleSpinClockwise} | " +
-            $"AngularSpeed={poleSpinAngularSpeed:F2}",
-            this
-        );
     }
 
     private void ReinitializePoleSpinFromCurrentPosition()
@@ -213,13 +203,6 @@ public class PoleSpinMotionController : MonoBehaviour
 
         actionInitialized = true;
 
-        Debug.Log(
-            $"POLE SPIN ORBIT REINITIALIZED | " +
-            $"Position={transform.position} | " +
-            $"Radius={poleSpinRadius:F2} | " +
-            $"Angle={poleSpinAngle:F2}",
-            this
-        );
     }
 
     private void UpdatePoleSpin()

@@ -115,11 +115,6 @@ public class AIEvaderMovement
 
         if (distanceToDestination < MinimumDestinationDistance)
         {
-            Debug.Log(
-                $"EVADER DESTINATION TOO CLOSE | " +
-                $"Start={startPosition} | " +
-                $"Destination={destination} | " +
-                $"Distance={distanceToDestination:F2}");
 
             InvalidateDestination();
             return false;
@@ -153,9 +148,6 @@ public class AIEvaderMovement
         partialPathRecoveryPending = false;
         preservedPartialPathEndpoint = Vector3.zero;
 
-        Debug.Log(
-            $"AI EVADER PATH BUILT | " +
-            $"Destination={destination}");
 
         return true;
     }
@@ -173,7 +165,6 @@ public class AIEvaderMovement
         stuckTimer = 0f;
         hasProgressPosition = false;
 
-        Debug.Log("EVADER DESTINATION INVALIDATED");
     }
 
     public void RegisterFailedAttempt()
@@ -202,15 +193,6 @@ public class AIEvaderMovement
 
         if (!waypointUpdated)
         {
-            Debug.Log(
-                $"EVADER WAYPOINT LOST | " +
-                $"Position={context.Position} | " +
-                $"HasPath={navigation.HasPath} | " +
-                $"HasDestination={hasDestination} | " +
-                $"ReachedPartialPathEnd={navigation.ReachedPartialPathEnd} | " +
-                $"IsPartialPath={navigation.IsPartialPath} | " +
-                $"LastDestination={lastDestination} | " +
-                $"Waypoint={navigation.CurrentWaypoint}");
 
             // A partial path needs its existing recovery handling.
             if (navigation.ReachedPartialPathEnd)
@@ -240,9 +222,6 @@ public class AIEvaderMovement
                         false,
                         Vector2.zero));
 
-                Debug.Log(
-                    "EVADER COMPLETE PATH ENDED | " +
-                    "Ready to select a new destination");
 
                 return;
             }
@@ -417,8 +396,5 @@ public class AIEvaderMovement
                 false,
                 Vector2.zero));
 
-        Debug.Log(
-            "EVADER MOVEMENT STOPPED | " +
-            "Path cleared; destination retry enabled");
     }
 }

@@ -92,12 +92,6 @@ public class CharacterBuffNerf : MonoBehaviour
         // Chaser-only effects cannot be applied to an Evader.
         if (!CanReceiveEffect(tokenData))
         {
-            Debug.Log(
-                $"BUFF NERF IGNORED | Character={name} | " +
-                $"Token={tokenData.DisplayName} | " +
-                "Role restriction not satisfied.",
-                this
-            );
 
             return false;
         }
@@ -120,24 +114,12 @@ public class CharacterBuffNerf : MonoBehaviour
 
             activeEffects.Add(existingEffect);
 
-            Debug.Log(
-                $"BUFF NERF REFRESHED | Character={name} | " +
-                $"Token={tokenData.DisplayName} | " +
-                $"Duration={tokenData.Duration:F1}s",
-                this
-            );
         }
         else
         {
             // Ignore new effects when the maximum is reached.
             if (activeEffects.Count >= MaxActiveEffects)
             {
-                Debug.Log(
-                    $"BUFF NERF IGNORED | Character={name} | " +
-                    $"Token={tokenData.DisplayName} | " +
-                    $"Reason=Maximum active effects reached.",
-                    this
-                );
 
                 return false;
             }
@@ -149,13 +131,6 @@ public class CharacterBuffNerf : MonoBehaviour
                 remainingDuration = tokenData.Duration
             });
 
-            Debug.Log(
-                $"BUFF NERF APPLIED | Character={name} | " +
-                $"Token={tokenData.DisplayName} | " +
-                $"Multiplier={tokenData.EffectMultiplier:F2} | " +
-                $"Duration={tokenData.Duration:F1}s",
-                this
-            );
         }
 
         EffectsChanged?.Invoke();
@@ -199,11 +174,6 @@ public class CharacterBuffNerf : MonoBehaviour
 
             if (effect.remainingDuration <= 0f)
             {
-                Debug.Log(
-                    $"BUFF NERF EXPIRED | Character={name} | " +
-                    $"Token={effect.data.DisplayName}",
-                    this
-                );
 
                 activeEffects.RemoveAt(i);
                 effectsRemoved = true;

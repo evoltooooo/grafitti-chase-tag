@@ -487,6 +487,5 @@ public class AIChaserTactics
         ticTacApproachActive = false;
         ticTacJumpCooldownTimer = 0f;
 
-        Debug.Log("AI CHASER TACTICS RESET | New round");
     }
 }

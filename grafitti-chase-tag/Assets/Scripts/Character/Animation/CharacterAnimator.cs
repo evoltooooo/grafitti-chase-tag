@@ -280,10 +280,6 @@ public class CharacterAnimator : MonoBehaviour
         animator.ResetTrigger(TagTriggerHash);
         animator.SetTrigger(TagTriggerHash);
 
-        Debug.Log(
-            $"TAG ANIMATION | Triggered on layer '{UpperBodyLayerName}'.",
-            this
-        );
     }  
 
     public void PlayTaggedReaction()
@@ -297,10 +293,6 @@ public class CharacterAnimator : MonoBehaviour
         animator.ResetTrigger(TaggedTriggerHash);
         animator.SetTrigger(TaggedTriggerHash);
 
-        Debug.Log(
-            $"TAGGED REACTION | Playing on {animator.name}.",
-            this
-        );
     }
 
     public void ResetTaggedReaction()
@@ -313,10 +305,6 @@ public class CharacterAnimator : MonoBehaviour
         animator.ResetTrigger(TaggedTriggerHash);
         animator.SetTrigger(ResetTaggedTriggerHash);
 
-        Debug.Log(
-            $"TAGGED REACTION | Reset on {animator.name}.",
-            this
-        );
     }
 
     private void OnDestroy()

@@ -254,9 +254,9 @@ MonoBehaviour:
   roleRevealSFX: {fileID: 8300000, guid: af1226b0e02cd5443bab2b841dafddff, type: 3}
   countdownTickSFX: {fileID: 8300000, guid: 25715718540f1db41a73cbd5564674a7, type: 3}
   countdownGoSFX: {fileID: 8300000, guid: 962bfb81a872c654c916dd56fa88cd15, type: 3}
-  playerTaggedSFX: {fileID: 8300000, guid: 27ee4c5e7d4f2a3488b8d1213768d6aa, type: 3}
-  playerEvadedSFX: {fileID: 8300000, guid: 25dad2be3cd028d41b8e7e3830321759, type: 3}
-  resultDisplaySFX: {fileID: 0}
+  playerTaggedSFX: {fileID: 8300000, guid: 82d06e4a214e96e45b694ad49846ed9c, type: 3}
+  playerEvadedSFX: {fileID: 8300000, guid: cff65a97dcdc0bf4bb1897f26a0980a2, type: 3}
+  resultDisplaySFX: {fileID: 8300000, guid: e8a5f39405f3cbb4aaf8bc8aa6df86bc, type: 3}
   tokenSpawnSFX: {fileID: 8300000, guid: 3020e8562bd3af841a9f99ed71054ffa, type: 3}
   bgmSource: {fileID: 0}
   bgmMixerGroup: {fileID: 0}

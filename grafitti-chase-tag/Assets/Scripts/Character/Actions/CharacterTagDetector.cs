@@ -182,11 +182,6 @@ public class CharacterTagDetector : MonoBehaviour
             return false;
         }
 
-        Debug.Log(
-            $"TAG CONE HIT | Tagger={transform.root.name} | " +
-            $"Target={target.name} | Distance={bestDistance:F2}",
-            this
-        );
 
         return true;
     }

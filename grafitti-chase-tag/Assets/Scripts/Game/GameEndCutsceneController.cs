@@ -200,10 +200,6 @@ public class GameEndCutsceneController : MonoBehaviour
         // Reveal the existing result UI.
         resultTransition.ShowResults();
 
-        Debug.Log(
-            $"GAME END CUTSCENE | Finished. Winner: {winner}",
-            this
-        );
     }
 
     private IEnumerator PlayWinGraphicAnimation()

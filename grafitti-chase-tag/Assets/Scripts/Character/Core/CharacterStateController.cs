@@ -25,10 +25,6 @@ public class CharacterStateController : MonoBehaviour
         CurrentState =
             CharacterState.Locomotion;
 
-        Debug.Log(
-            $"[{name}] Character State: {CurrentState}",
-            this
-        );
     }
 
     private void OnEnable()
@@ -81,11 +77,6 @@ public class CharacterStateController : MonoBehaviour
 
         CurrentState = newState;
 
-        Debug.Log(
-            $"[{name}] Character State: " +
-            $"{previousState} → {CurrentState}",
-            this
-        );
     }
 
     public bool CanEnterState(CharacterState newState)

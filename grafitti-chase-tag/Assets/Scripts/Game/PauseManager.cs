@@ -67,7 +67,6 @@ public class PauseManager : MonoBehaviour
 
         GamePaused?.Invoke();
 
-        Debug.Log("GAME PAUSED");
     }
 
     public void ResumeGame()
@@ -84,7 +83,6 @@ public class PauseManager : MonoBehaviour
 
         GameResumed?.Invoke();
 
-        Debug.Log("GAME RESUMED");
     }
 
     public void SetPauseInputLocked(bool locked)

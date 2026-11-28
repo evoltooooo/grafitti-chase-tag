@@ -206,25 +206,6 @@ public class AIEvaderTactics
         {
             climbDebugTimer = 0.5f;
 
-            Debug.Log(
-                $"AI EVADER CLIMB JUMP DIAGNOSTIC | " +
-                $"Position={context.Position} | " +
-                $"Grounded={context.IsGrounded} | " +
-                $"VelocityY={context.Velocity.y:F2} | " +
-                $"HasPath={movement.HasNavigationPath} | " +
-                $"IsPartialPath={movement.IsPartialNavigationPath} | " +
-                $"HasPartialEndpoint={hasPartialEndpoint} | " +
-                $"PartialEndpoint={movement.PartialPathEndpoint} | " +
-                $"ReachedPartialEnd={reachedPartialEnd} | " +
-                $"DistanceToPartialEndpoint={distanceToPartialEndpoint:F2} | " +
-                $"CurrentWaypoint={movement.CurrentWaypoint} | " +
-                $"IsFinalWaypoint={movement.IsFinalWaypoint} | " +
-                $"DistanceToWaypoint={distanceToWaypoint:F2} | " +
-                $"ClimbTarget={target.InteractionPosition} | " +
-                $"DistanceToClimbTarget={toClimbTarget.magnitude:F2} | " +
-                $"HorizontalDirectionToClimbTarget=" +
-                $"{horizontalToClimbTarget.normalized} | " +
-                $"LandingTarget={target.LandingPosition}");
         }
                 
             Vector3 directionToWall =
@@ -254,11 +235,6 @@ public class AIEvaderTactics
                     climbTakeoffPosition,
                     actionController);
 
-                Debug.Log(
-                    $"EVADER CLIMB TAKEOFF APPROACH | " +
-                    $"Position={context.Position} | " +
-                    $"Takeoff={climbTakeoffPosition} | " +
-                    $"Distance={distanceToTakeoff:F2}");
 
                 return true;
             }
@@ -267,8 +243,6 @@ public class AIEvaderTactics
 
             bool jumpPerformed = actionController.RequestJump();
 
-        Debug.Log(
-            $"AI EVADER CLIMB JUMP RESULT | Accepted={jumpPerformed}");
 
         if (!jumpPerformed)
             return false;
@@ -408,9 +382,6 @@ public class AIEvaderTactics
         vaultStartPosition = context.Position;
         vaultWaitingForOpportunityToClear = true;
         vaultCooldownTimer = VaultCooldown;
-        Debug.Log(
-            $"AI EVADER VAULT EXECUTED | ObstacleHeight={target.ObstacleHeight:F2} | " +
-            $"ObstacleDistance={target.ObstacleDistance:F2} | Landing={target.LandingPosition}");
         return true;
     }
 
@@ -425,11 +396,6 @@ public class AIEvaderTactics
             !climbRequestPending &&
             Time.time - climbTraversalStartTime > JumpStartTimeout)
         {
-            Debug.Log(
-                $"AI EVADER CLIMB TRAVERSAL TIMEOUT | " +
-                $"Position={context.Position} | " +
-                $"Grounded={context.IsGrounded} | " +
-                $"VerticalVelocity={context.Velocity.y:F2}");
 
             climbTraversalArmed = false;
         }
@@ -438,11 +404,6 @@ public class AIEvaderTactics
             !climbActionObservedExecuting &&
             Time.time - climbRequestAcceptedTime >= ClimbRequestStartTimeout)
         {
-            Debug.Log(
-                $"AI EVADER CLIMB REQUEST START TIMEOUT | " +
-                $"Position={context.Position} | " +
-                $"Grounded={context.IsGrounded} | " +
-                $"Action={context.CurrentActionType}");
 
             climbRequestPending = false;
             climbTraversalArmed = false;
@@ -463,13 +424,6 @@ public class AIEvaderTactics
                 climbActionObservedExecuting = false;
                 climbTraversalArmed = false;
 
-                Debug.Log(
-                    $"AI EVADER CLIMB REQUEST CYCLE ENDED | " +
-                    $"Position={context.Position} | " +
-                    $"Grounded={context.IsGrounded} | " +
-                    $"Executing={context.IsExecutingAction} | " +
-                    $"Stamina={context.NormalizedStamina:F2}"
-                );
             }
         }
 
@@ -503,9 +457,6 @@ public class AIEvaderTactics
                 movement.ClearPartialPathRecovery();
                 partialEndpointWaitTimer = 0f;
 
-                Debug.Log(
-                    "AI EVADER PARTIAL PATH RECOVERY | " +
-                    "No suitable climb target; selecting another route");
             }
 
             return;
@@ -540,13 +491,11 @@ public class AIEvaderTactics
 
         if (!slidePerformed)
         {
-            Debug.Log("AI EVADER SLIDE FAILED | Low obstacle");
             return;
         }
 
         slideCooldownTimer = slideCooldown;
 
-        Debug.Log("AI EVADER SLIDE | Executed");
     }
 
     public void ResetForNewRound()
@@ -578,6 +527,5 @@ public class AIEvaderTactics
         climbRequestAcceptedTime = 0f;
         partialEndpointWaitTimer = 0f;
 
-        Debug.Log("AI EVADER TACTICS RESET | New round");
     }
 }

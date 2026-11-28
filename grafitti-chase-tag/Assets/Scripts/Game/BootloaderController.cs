@@ -30,7 +30,6 @@ public class BootloaderController : MonoBehaviour
         if (requireTransitionController && transition == null)
             yield break;
 
-        Debug.Log("BOOTLOADER | Initialization completed.");
 
         yield return LoadStartupScene(transition);
     }
@@ -127,9 +126,6 @@ public class BootloaderController : MonoBehaviour
 
         transition.SetAlphaInstant(1f);
 
-        Debug.Log(
-            "BOOTLOADER | SceneTransitionController initialized."
-        );
 
         return transition;
     }
@@ -137,9 +133,6 @@ public class BootloaderController : MonoBehaviour
     private IEnumerator LoadStartupScene(
         SceneTransitionController transition)
     {
-        Debug.Log(
-            $"BOOTLOADER | Loading '{startupSceneName}'..."
-        );
 
         if (transition != null)
         {
@@ -163,8 +156,5 @@ public class BootloaderController : MonoBehaviour
         while (!operation.isDone)
             yield return null;
 
-        Debug.Log(
-            $"BOOTLOADER | '{startupSceneName}' loaded successfully."
-        );
     }
 }

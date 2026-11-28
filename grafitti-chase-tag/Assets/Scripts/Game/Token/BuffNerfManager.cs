@@ -229,10 +229,6 @@ public class BuffNerfManager : MonoBehaviour
 
         isSpawning = true;
 
-        Debug.Log(
-            "BUFF NERF MANAGER | Token spawning started. " +
-            "First wave spawning immediately."
-        );
 
         SpawnNewWave();
     }
@@ -244,7 +240,6 @@ public class BuffNerfManager : MonoBehaviour
 
         ClearCurrentWave();
 
-        Debug.Log("BUFF NERF MANAGER | Token spawning stopped.");
     }
 
     private void SpawnNewWave()

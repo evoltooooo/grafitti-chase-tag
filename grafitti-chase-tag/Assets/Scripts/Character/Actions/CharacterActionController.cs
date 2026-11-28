@@ -65,9 +65,6 @@ public class CharacterActionController : MonoBehaviour
     public bool RequestAction(
         CharacterActionRequest request)
     {
-        Debug.Log(
-            $"ACTION REQUEST | Type={request.ActionType}"
-        );
 
         if (IsRoundLocked)
         {
@@ -107,20 +104,9 @@ public class CharacterActionController : MonoBehaviour
             return false;
         }
 
-        Debug.Log(
-            $"ACTION RESOLVED | " +
-            $"Type={actionData.actionType} | " +
-            $"State={actionData.actionState} | " +
-            $"StaminaCost={actionData.staminaCost}"
-        );
 
         bool executed = actionExecutor.Execute(actionData);
 
-        Debug.Log(
-            $"ACTION EXECUTOR RESULT | " +
-            $"Type={request.ActionType} | " +
-            $"Executed={executed}"
-        );
 
         return executed;
     }

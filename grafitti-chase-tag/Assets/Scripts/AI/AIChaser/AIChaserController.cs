@@ -234,7 +234,6 @@ public class AIChaserController
 
         tagAttemptTimer = 0f;
 
-        Debug.Log("AI CHASER CONTROLLER RESET | New round");
     }
 
     private void TryTagOpponent(

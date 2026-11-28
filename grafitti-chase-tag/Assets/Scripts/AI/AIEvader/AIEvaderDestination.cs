@@ -69,10 +69,6 @@ public class AIEvaderDestination
             position,
             Time.time + FailedDestinationMemoryDuration));
 
-        Debug.Log(
-            $"EVADER ROUTE FAILURE REMEMBERED | " +
-            $"Destination={position} | " +
-            $"AvoidanceDuration={FailedDestinationMemoryDuration:F1}s");
     }
 
     private void CleanupFailedDestinations()

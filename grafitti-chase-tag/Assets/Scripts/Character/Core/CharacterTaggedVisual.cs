@@ -65,10 +65,6 @@ public class CharacterTaggedVisual : MonoBehaviour
             characterRenderer.sharedMaterials = materials;
         }
 
-        Debug.Log(
-            $"TAGGED VISUAL | Applied to {gameObject.name}.",
-            this
-        );
     }
 
     public void ResetVisual()
@@ -88,9 +84,5 @@ public class CharacterTaggedVisual : MonoBehaviour
                 originalMaterials[i];
         }
 
-        Debug.Log(
-            $"TAGGED VISUAL | Restored {gameObject.name}.",
-            this
-        );
     }
 }
