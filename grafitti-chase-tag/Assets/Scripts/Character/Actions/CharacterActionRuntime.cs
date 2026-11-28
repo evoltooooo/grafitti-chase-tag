@@ -200,7 +200,9 @@ public class CharacterActionRuntime : MonoBehaviour
 
         ResetRuntime();
 
-        // Recover after Climb once the action runtime has ended.
+        // Recover the CharacterController after Climb has fully ended.
+        // This must run after ResetRuntime so RecoverAfterActionLanding()
+        // does not reject the call because an action is still executing.
         if (justCompletedClimb && motor != null)
             motor.RecoverAfterActionLanding();
 

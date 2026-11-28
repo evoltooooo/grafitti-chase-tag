@@ -65,6 +65,7 @@ public class CharacterMotor : MonoBehaviour
     private float standingColliderHeight;
     private Vector3 standingColliderCenter;
     private Collider lastSlideRestoreBlocker;
+    private bool pendingPostActionGroundRecovery;
 
     public bool IsSliding { get; private set; }
 
@@ -1032,44 +1033,107 @@ public class CharacterMotor : MonoBehaviour
     // POST-ACTION GROUND RECOVERY
     // =========================================================
 
+    // Recovery is deferred until LateUpdate so animation root motion and
+    // target-matching movement have finished for the current frame.
     public void RecoverAfterActionLanding()
     {
         if (characterController == null ||
             !characterController.enabled ||
             IsSliding ||
-            (actionRuntime != null && actionRuntime.IsExecuting) ||
             postActionGroundRecoveryDistance <= 0f)
             return;
 
-        // Cast from above the character so this can recover a capsule that
-        // has passed partly or fully below the floor.
-        float halfHeight = characterController.height * 0.5f;
-        Vector3 rayOrigin = transform.position +
-            Vector3.up * (halfHeight + postActionGroundRecoveryDistance + 0.1f);
+        pendingPostActionGroundRecovery = true;
+    }
 
-        float rayLength = halfHeight + postActionGroundRecoveryDistance + 0.2f;
+    private void LateUpdate()
+    {
+        if (!pendingPostActionGroundRecovery)
+            return;
+
+        // Keep the request pending if another action or Slide is still active.
+        if (IsSliding ||
+            (actionRuntime != null && actionRuntime.IsExecuting))
+            return;
+
+        pendingPostActionGroundRecovery = false;
+        PerformPostActionGroundRecovery();
+    }
+
+    private void PerformPostActionGroundRecovery()
+    {
+        if (characterController == null ||
+            !characterController.enabled ||
+            IsSliding ||
+            postActionGroundRecoveryDistance <= 0f)
+            return;
+
+        // Climb can temporarily offset the CharacterController center.
+        // Restore the cached standing dimensions before calculating its base.
+        characterController.height = standingColliderHeight;
+        characterController.center = standingColliderCenter;
+
+        Physics.SyncTransforms();
+
+        float halfHeight = standingColliderHeight * 0.5f;
+        float recoveryDistance = postActionGroundRecoveryDistance;
+        const float rayMargin = 0.1f;
+
+        // Search from above the character to below its root. This catches
+        // the floor even when the capsule has already sunk beneath it.
+        Vector3 rayOrigin = transform.position +
+            Vector3.up * (halfHeight + recoveryDistance + rayMargin);
+
+        float rayLength =
+            halfHeight + (recoveryDistance * 2f) + (rayMargin * 2f);
 
         RaycastHit[] hits = Physics.RaycastAll(
-            rayOrigin, Vector3.down, rayLength,
-            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            rayOrigin,
+            Vector3.down,
+            rayLength,
+            Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore
+        );
+
+        Vector3 standingBottomLocal =
+            standingColliderCenter - Vector3.up * halfHeight;
+
+        float standingBottomOffset =
+            transform.TransformPoint(standingBottomLocal).y -
+            transform.position.y;
 
         bool foundGround = false;
         RaycastHit bestHit = default;
-        float nearestDistance = float.PositiveInfinity;
+        float smallestValidCorrection = float.PositiveInfinity;
 
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider == null ||
+                hit.collider == characterController ||
                 hit.collider.transform == transform ||
                 hit.collider.transform.IsChildOf(transform))
                 continue;
 
+            // Reject walls and underside surfaces.
             if (Vector3.Dot(hit.normal, Vector3.up) < 0.5f)
                 continue;
 
-            if (hit.distance < nearestDistance)
+            float desiredRootY =
+                hit.point.y -
+                standingBottomOffset +
+                postActionGroundClearance;
+
+            float correction = desiredRootY - transform.position.y;
+
+            if (correction <= postActionGroundRecoveryTolerance ||
+                correction > recoveryDistance)
+                continue;
+
+            // Pick the closest valid upward correction. Overhead surfaces
+            // are naturally ignored because they require no upward correction.
+            if (correction < smallestValidCorrection)
             {
-                nearestDistance = hit.distance;
+                smallestValidCorrection = correction;
                 bestHit = hit;
                 foundGround = true;
             }
@@ -1078,35 +1142,30 @@ public class CharacterMotor : MonoBehaviour
         if (!foundGround)
             return;
 
-        Vector3 capsuleBottomLocal =
-            characterController.center - Vector3.up * halfHeight;
-
-        float capsuleBottomOffset =
-            transform.TransformPoint(capsuleBottomLocal).y - transform.position.y;
-
-        float desiredRootY =
-            bestHit.point.y - capsuleBottomOffset + postActionGroundClearance;
-
-        float correction = desiredRootY - transform.position.y;
-
-        if (correction <= postActionGroundRecoveryTolerance ||
-            correction > postActionGroundRecoveryDistance)
-            return;
+        float targetRootY =
+            bestHit.point.y -
+            standingBottomOffset +
+            postActionGroundClearance;
 
         Vector3 correctedPosition = transform.position;
-        correctedPosition.y += correction;
+        correctedPosition.y = targetRootY;
 
-        // A CharacterController cannot reliably depenetrate after its full
-        // capsule has crossed below a surface; reposition while disabled.
+        // Reposition while disabled; do not depend on overlap recovery to
+        // push a fully penetrated CharacterController out of the floor.
         characterController.enabled = false;
         transform.position = correctedPosition;
+        Physics.SyncTransforms();
         characterController.enabled = true;
 
-        verticalVelocity = settings != null ? settings.groundedVerticalVelocity : 0f;
+        verticalVelocity =
+            settings != null
+                ? settings.groundedVerticalVelocity
+                : 0f;
+
         isGrounded = false;
         isJumping = false;
-
     }
+
 
     // =========================================================
     // GRAVITY
