@@ -1,15 +1,22 @@
+using System;
 using UnityEngine;
 using UnityEngine.AI;
 
 public class AINavigation
 {
-    private readonly NavMeshPath path =
-        new NavMeshPath();
+    // Reuse the NavMeshPath object instead of allocating a new one
+    // every time the AI rebuilds its route.
+    private readonly NavMeshPath path = new NavMeshPath();
 
-    private Vector3[] corners =
-        new Vector3[0];
-
+    private Vector3[] corners = Array.Empty<Vector3>();
     private int currentCornerIndex;
+
+    private const float StartSampleRadius = 2f;
+    private const float DestinationSampleRadius = 2f;
+
+    // A sample that is substantially above/below the requested point
+    // is likely to have snapped to a different floor.
+    private const float MaximumVerticalSampleOffset = 1.5f;
 
     public bool HasPath { get; private set; }
     public bool IsPartialPath { get; private set; }
@@ -38,66 +45,106 @@ public class AINavigation
             return corners[currentCornerIndex + 1];
         }
     }
-    
 
     public bool TryBuildPath(
         Vector3 startPosition,
         Vector3 destination)
     {
-        if (!NavMesh.SamplePosition(
+        // Clear old route state first. If any stage fails, callers must
+        // not continue following a route from an earlier destination.
+        ResetPathState();
+
+        if (!TrySampleOnExpectedFloor(
                 startPosition,
-                out NavMeshHit startHit,
-                2f,
-                NavMesh.AllAreas))
+                StartSampleRadius,
+                out NavMeshHit startHit))
         {
-            ResetPathState();
-
-            return false;
-        }
-        if (!NavMesh.SamplePosition(
-            destination,
-            out NavMeshHit destinationHit,
-            2f,
-            NavMesh.AllAreas))
-        {
-            ResetPathState();
-
             return false;
         }
 
-        NavMeshPath newPath =
-            new NavMeshPath();
+        if (!TrySampleOnExpectedFloor(
+                destination,
+                DestinationSampleRadius,
+                out NavMeshHit destinationHit))
+        {
+            return false;
+        }
 
-        bool pathFound =
-            NavMesh.CalculatePath(
-                startHit.position,
-                destinationHit.position,
-                NavMesh.AllAreas,
-                newPath
-            );
+        path.ClearCorners();
 
-        if (!pathFound ||
-            newPath.corners.Length < 2)
+        bool pathCalculated = NavMesh.CalculatePath(
+            startHit.position,
+            destinationHit.position,
+            NavMesh.AllAreas,
+            path);
+
+        if (!pathCalculated ||
+            path.status == NavMeshPathStatus.PathInvalid)
         {
             ResetPathState();
+            return false;
+        }
 
+        // NavMeshPath.corners returns an array. Retrieve it once for this
+        // build and retain it for waypoint traversal.
+        Vector3[] calculatedCorners = path.corners;
+
+        if (calculatedCorners == null ||
+            calculatedCorners.Length < 2)
+        {
+            ResetPathState();
             return false;
         }
 
         IsPartialPath =
-            newPath.status == NavMeshPathStatus.PathPartial;
-        
+            path.status == NavMeshPathStatus.PathPartial;
+
         PartialPathEndpoint = IsPartialPath
-            ? newPath.corners[newPath.corners.Length - 1]
+            ? calculatedCorners[calculatedCorners.Length - 1]
             : Vector3.zero;
 
-        corners = newPath.corners;
+        // A newly built route supersedes any previous partial-path result.
+        ReachedPartialPathEnd = false;
+
+        corners = calculatedCorners;
         currentCornerIndex = 1;
-
-        CurrentWaypoint =
-            corners[currentCornerIndex];
-
+        CurrentWaypoint = corners[currentCornerIndex];
         HasPath = true;
+
+        return true;
+    }
+
+    private bool TrySampleOnExpectedFloor(
+        Vector3 requestedPosition,
+        float sampleRadius,
+        out NavMeshHit hit)
+    {
+        if (!NavMesh.SamplePosition(
+                requestedPosition,
+                out hit,
+                sampleRadius,
+                NavMesh.AllAreas))
+        {
+            return false;
+        }
+
+        float verticalOffset =
+            Mathf.Abs(hit.position.y - requestedPosition.y);
+
+        if (verticalOffset > MaximumVerticalSampleOffset)
+        {
+            Vector3 sampledPosition = hit.position;
+            hit = default;
+
+            Debug.LogWarning(
+                $"AI NAVMESH SAMPLE REJECTED | " +
+                $"Requested={requestedPosition} | " +
+                $"Sampled={sampledPosition} | " +
+                $"VerticalOffset={verticalOffset:F2} | " +
+                $"Limit={MaximumVerticalSampleOffset:F2}");
+
+            return false;
+        }
 
         return true;
     }
@@ -128,21 +175,15 @@ public class AINavigation
         {
             ReachedPartialPathEnd = IsPartialPath;
 
-            float distanceToFinalCorner = Vector3.Distance(
-                currentPosition,
-                corners[corners.Length - 1]);
-
-            // The current path has no more waypoints.
-            // Keep the partial-path result available to the caller.
+            // The route has ended. Keep partial-path metadata available
+            // until the caller handles it or a new route is built.
             HasPath = false;
             CurrentWaypoint = Vector3.zero;
 
             return false;
         }
 
-        CurrentWaypoint =
-            corners[currentCornerIndex];
-
+        CurrentWaypoint = corners[currentCornerIndex];
         return true;
     }
 
@@ -158,23 +199,19 @@ public class AINavigation
             return;
         }
 
-        // AI position to its next waypoint.
         Debug.DrawLine(
             currentPosition,
             corners[currentCornerIndex],
-            color
-        );
+            color);
 
-        // Remaining route through the NavMesh corners.
         for (int i = currentCornerIndex;
-            i < corners.Length - 1;
-            i++)
+             i < corners.Length - 1;
+             i++)
         {
             Debug.DrawLine(
                 corners[i],
                 corners[i + 1],
-                color
-            );
+                color);
         }
     }
 
@@ -192,7 +229,9 @@ public class AINavigation
         CurrentWaypoint = Vector3.zero;
 
         currentCornerIndex = 0;
-        corners = new Vector3[0];
+        corners = Array.Empty<Vector3>();
+
+        path.ClearCorners();
     }
 
     public void ClearPath()

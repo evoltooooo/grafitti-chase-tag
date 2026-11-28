@@ -14,21 +14,52 @@ public class AIEvaderMovement
     private bool hasDestination;
     private float retryTimer;
 
+    // Exposes genuine navigation stalls to the destination selector so it can
+    // avoid selecting the same failed escape point again.
+    private Vector3 failedDestination;
+    private bool hasFailedDestination;
+
+    public bool TryConsumeFailedDestination(out Vector3 destination)
+    {
+        destination = failedDestination;
+        if (!hasFailedDestination)
+            return false;
+
+        hasFailedDestination = false;
+        failedDestination = Vector3.zero;
+        return true;
+    }
+
+    private bool partialPathRecoveryPending;
+    private Vector3 preservedPartialPathEndpoint;
+
     private const float FinalCornerApproachDistance = 1.5f;
     private const float MinimumDestinationDistance = 1.25f;
 
+    // Recover when a valid NavMesh route exists but the character cannot
+    // physically make progress (for example, pressing into an obstacle).
+    private const float StuckRecoveryDelay = 1.25f;
+    private const float MinimumProgressDistance = 0.18f;
+    private const float MinimumWaypointDistanceForStuckCheck = 1.1f;
+
+    private Vector3 lastProgressPosition;
+    private float stuckTimer;
+    private bool hasProgressPosition;
+
     public bool NeedsDestination =>
-        !hasDestination || !navigation.HasPath;
+        !partialPathRecoveryPending &&
+        (!hasDestination || !navigation.HasPath);
 
     public bool HasPartialPathEndpoint =>
-        navigation.IsPartialPath &&
-        navigation.PartialPathEndpoint != Vector3.zero;
+        partialPathRecoveryPending ||
+        (navigation.IsPartialPath &&
+         navigation.PartialPathEndpoint != Vector3.zero);
 
     public bool HasNavigationPath =>
         navigation.HasPath;
 
     public bool IsPartialNavigationPath =>
-        navigation.IsPartialPath;
+        partialPathRecoveryPending || navigation.IsPartialPath;
 
     public Vector3 CurrentWaypoint =>
         navigation.CurrentWaypoint;
@@ -37,10 +68,12 @@ public class AIEvaderMovement
         navigation.IsFinalWaypoint;
 
     public Vector3 PartialPathEndpoint =>
-        navigation.PartialPathEndpoint;
+        partialPathRecoveryPending
+            ? preservedPartialPathEndpoint
+            : navigation.PartialPathEndpoint;
 
     public bool ReachedPartialPathEnd =>
-        navigation.ReachedPartialPathEnd;
+        partialPathRecoveryPending || navigation.ReachedPartialPathEnd;
 
     public bool CanRetry =>
         retryTimer <= 0f;
@@ -114,6 +147,11 @@ public class AIEvaderMovement
         lastDestination = destination;
         hasDestination = true;
         retryTimer = 0f;
+        stuckTimer = 0f;
+        lastProgressPosition = startPosition;
+        hasProgressPosition = true;
+        partialPathRecoveryPending = false;
+        preservedPartialPathEndpoint = Vector3.zero;
 
         Debug.Log(
             $"AI EVADER PATH BUILT | " +
@@ -130,6 +168,10 @@ public class AIEvaderMovement
         lastDestination = Vector3.zero;
         retryTimer = 0f;
         consecutiveWaypointLosses = 0;
+        partialPathRecoveryPending = false;
+        preservedPartialPathEndpoint = Vector3.zero;
+        stuckTimer = 0f;
+        hasProgressPosition = false;
 
         Debug.Log("EVADER DESTINATION INVALIDATED");
     }
@@ -145,6 +187,16 @@ public class AIEvaderMovement
         CharacterActionController actionController,
         bool sprint)
     {
+        if (partialPathRecoveryPending)
+        {
+            actionController.SetMovementIntent(
+                new CharacterMovementIntent(
+                    Vector3.zero,
+                    false,
+                    Vector2.zero));
+            return;
+        }
+
         bool waypointUpdated =
             navigation.UpdateWaypoint(context.Position);
 
@@ -164,7 +216,10 @@ public class AIEvaderMovement
             if (navigation.ReachedPartialPathEnd)
             {
                 consecutiveWaypointLosses = 0;
-                Stop(actionController);
+                preservedPartialPathEndpoint =
+                    navigation.PartialPathEndpoint;
+                partialPathRecoveryPending = true;
+                Stop(actionController, true);
                 return;
             }
 
@@ -212,6 +267,80 @@ public class AIEvaderMovement
 
         consecutiveWaypointLosses = 0;
 
+        // Detect a character that is technically following a complete path
+        // but is physically blocked and making no meaningful world progress.
+        // Do not run this during parkour actions, airborne movement, or while
+        // already handling a partial-path recovery.
+        Vector3 currentPosition = context.Position;
+        currentPosition.y = 0f;
+
+        if (!context.IsExecutingAction &&
+            context.IsGrounded &&
+            Vector3.Distance(
+                context.Position,
+                navigation.CurrentWaypoint) >=
+                    MinimumWaypointDistanceForStuckCheck)
+        {
+            if (!hasProgressPosition)
+            {
+                lastProgressPosition = context.Position;
+                hasProgressPosition = true;
+            }
+
+            Vector3 previousProgressPosition = lastProgressPosition;
+            previousProgressPosition.y = 0f;
+
+            float movedDistance = Vector3.Distance(
+                currentPosition,
+                previousProgressPosition);
+
+            if (movedDistance >= MinimumProgressDistance)
+            {
+                lastProgressPosition = context.Position;
+                stuckTimer = 0f;
+            }
+            else
+            {
+                stuckTimer += Time.deltaTime;
+            }
+
+            if (stuckTimer >= StuckRecoveryDelay)
+            {
+                if (hasDestination)
+                {
+                    failedDestination = lastDestination;
+                    hasFailedDestination = true;
+                }
+
+                Debug.LogWarning(
+                    $"EVADER NAVIGATION STALL RECOVERY | " +
+                    $"Position={context.Position} | " +
+                    $"Waypoint={navigation.CurrentWaypoint} | " +
+                    $"Destination={lastDestination} | " +
+                    $"StuckTime={stuckTimer:F2}");
+
+                navigation.ClearPath();
+                hasDestination = false;
+                lastDestination = Vector3.zero;
+                retryTimer = pathRetryInterval;
+                stuckTimer = 0f;
+                hasProgressPosition = false;
+
+                actionController.SetMovementIntent(
+                    new CharacterMovementIntent(
+                        Vector3.zero,
+                        false,
+                        Vector2.zero));
+
+                return;
+            }
+        }
+        else
+        {
+            stuckTimer = 0f;
+            hasProgressPosition = false;
+        }
+
         CharacterMovementIntent intent =
             steering.CreateMoveTowardIntent(
                 context.Position,
@@ -249,17 +378,38 @@ public class AIEvaderMovement
         actionController.SetMovementIntent(intent);
     }
 
+    public void ClearPartialPathRecovery()
+    {
+        partialPathRecoveryPending = false;
+        preservedPartialPathEndpoint = Vector3.zero;
+        navigation.ClearPath();
+        hasDestination = false;
+        lastDestination = Vector3.zero;
+        retryTimer = 0f;
+        stuckTimer = 0f;
+        hasProgressPosition = false;
+    }
+
     private void Stop(
-        CharacterActionController actionController)
+        CharacterActionController actionController,
+        bool preservePartialPathRecovery = false)
     {
         navigation.ClearPath();
 
         hasDestination = false;
         lastDestination = Vector3.zero;
 
+        if (!preservePartialPathRecovery)
+        {
+            partialPathRecoveryPending = false;
+            preservedPartialPathEndpoint = Vector3.zero;
+        }
+
         // Allow the existing Evader destination-selection
         // loop to calculate a fresh route immediately.
         retryTimer = 0f;
+        stuckTimer = 0f;
+        hasProgressPosition = false;
 
         actionController.SetMovementIntent(
             new CharacterMovementIntent(

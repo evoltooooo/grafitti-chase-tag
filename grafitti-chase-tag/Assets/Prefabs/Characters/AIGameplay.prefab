@@ -610,9 +610,10 @@ MonoBehaviour:
   opponentTransform: {fileID: 0}
   opponentMotor: {fileID: 0}
   visionRange: 30
+  visionAngle: 120
   visionBlockingLayers:
     serializedVersion: 2
-    m_Bits: 2177
+    m_Bits: 1
   eyeHeight: 1.5
   targetHeight: 1
 --- !u!114 &8134855246977039806

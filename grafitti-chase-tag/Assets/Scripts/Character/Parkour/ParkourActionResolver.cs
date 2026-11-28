@@ -14,50 +14,24 @@ public class ParkourActionResolver : MonoBehaviour
         }
     }
 
+    public bool TryResolve(ParkourActionData actionData, out ParkourTarget target)
+    {
+        return TryResolve(actionData, Vector3.zero, out target);
+    }
+
     public bool TryResolve(
         ParkourActionData actionData,
+        Vector3 requestedForward,
         out ParkourTarget target)
     {
         target = default;
-
-        // -------------------------------------------------
-        // STEP 1 — ACTION DATA
-        // -------------------------------------------------
-
-        if (actionData == null)
-        {
+        if (actionData == null || parkourDetector == null)
             return false;
-        }
 
-        // -------------------------------------------------
-        // STEP 2 — DETECTOR
-        // -------------------------------------------------
-
-        if (parkourDetector == null)
-        {
+        if (!parkourDetector.TryDetectAction(actionData, requestedForward, out target))
             return false;
-        }
 
-        // -------------------------------------------------
-        // STEP 3 — DETECT TARGET
-        // -------------------------------------------------
-
-        if (!parkourDetector.TryDetectAction(
-            actionData,
-            out target))
-        {
-            return false;
-        }
-
-        // -------------------------------------------------
-        // STEP 4 — VALIDATE TARGET
-        // -------------------------------------------------
-
-        if (!target.IsValid)
-        {
-            return false;
-        }
-
-        return true;
+        return target.IsValid;
     }
+
 }

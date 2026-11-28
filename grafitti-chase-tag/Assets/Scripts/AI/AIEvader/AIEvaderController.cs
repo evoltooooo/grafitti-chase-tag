@@ -64,7 +64,16 @@ public class AIEvaderController
     {
         tactics.UpdateTimer();
 
-        evader.Update(context, actionController);
+        // Detect a low obstacle before the Evader chooses its movement intent.
+        // This mirrors the Chaser pipeline and lets the Evader prepare to slide
+        // during the same frame instead of discovering the obstacle afterward.
+        bool lowObstacleAhead =
+            tactics.UpdateSlideDetection(context);
+
+        evader.Update(
+            context,
+            actionController,
+            lowObstacleAhead);
 
         tactics.Update(
             context,
@@ -72,6 +81,9 @@ public class AIEvaderController
             evader.WantsToSprint,
             evader.IsApproachingFinalCorner);
     }
+
+    public bool CanDivertForToken =>
+        evader.CanDivertForToken;
 
     public void ResetForNewRound()
     {

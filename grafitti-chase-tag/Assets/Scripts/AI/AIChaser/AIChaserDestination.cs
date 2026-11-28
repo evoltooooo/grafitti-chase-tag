@@ -82,7 +82,7 @@ public class AIChaserDestination
         Vector3 destination =
             intercept.CalculateInterceptPosition(
                 context.Position,
-                context.HorizontalSpeed,
+                context.MaxMovementSpeed,
                 context.OpponentPosition,
                 context.OpponentVelocity,
                 minInterceptLeadTime,

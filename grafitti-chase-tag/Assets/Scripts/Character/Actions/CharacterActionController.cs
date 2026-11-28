@@ -156,6 +156,25 @@ public class CharacterActionController : MonoBehaviour
         );
     }
 
+    // Execute the exact target validated by AI. Avoid a second detection pass
+    // that could produce a different target after a direction change.
+    public bool RequestParkourAction(
+        ParkourActionType parkourActionType,
+        ParkourTarget validatedTarget)
+    {
+        if (IsRoundLocked || !validatedTarget.IsValid ||
+            validatedTarget.ActionType != parkourActionType ||
+            actionResolver == null || actionExecutor == null)
+            return false;
+
+        if (!actionResolver.TryResolveParkourAction(
+                parkourActionType,
+                out ParkourActionData actionData))
+            return false;
+
+        return actionExecutor.ExecuteParkour(actionData, validatedTarget);
+    }
+
     public void SetInteractionHeld(bool held)
     {
         if (!held &&
@@ -305,6 +324,30 @@ public class CharacterActionController : MonoBehaviour
         {
             return false;
         }
+
+        return target.IsValid;
+    }
+
+    public bool TryFindParkourTarget(
+        ParkourActionType parkourActionType,
+        Vector3 requestedForward,
+        out ParkourTarget target)
+    {
+        target = default;
+        if (actionResolver == null || parkourActionResolver == null ||
+            requestedForward.sqrMagnitude < 0.001f)
+            return false;
+
+        if (!actionResolver.TryResolveParkourAction(
+                parkourActionType,
+                out ParkourActionData actionData))
+            return false;
+
+        if (!parkourActionResolver.TryResolve(
+                actionData,
+                requestedForward,
+                out target))
+            return false;
 
         return target.IsValid;
     }

@@ -50,6 +50,22 @@ public class BuffNerfManager : MonoBehaviour
 
     public bool IsSpawning => isSpawning;
 
+    // Read-only access for AI token evaluation. The backing list remains private.
+    public int SpawnedTokenCount => spawnedTokens.Count;
+
+    public BuffNerfToken GetSpawnedTokenAt(int index)
+    {
+        if (index < 0 || index >= spawnedTokens.Count)
+            return null;
+
+        GameObject tokenObject = spawnedTokens[index];
+
+        if (tokenObject == null)
+            return null;
+
+        return tokenObject.GetComponentInChildren<BuffNerfToken>(true);
+    }
+
     public event System.Action TokensSpawned;
 
     private void Awake()

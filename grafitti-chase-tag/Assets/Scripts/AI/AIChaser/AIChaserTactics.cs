@@ -87,6 +87,7 @@ public class AIChaserTactics
 
         CheckVaultOpportunity(
             context,
+            state,
             actionController
         );
 
@@ -154,8 +155,18 @@ public class AIChaserTactics
     
     private void CheckVaultOpportunity(
         AIContext context,
+        AIChaserState state,
         CharacterActionController actionController)
     {
+        // Vault is a chase traversal action, not a Search behavior.
+        // During Search the Chaser should follow its last-known route
+        // rather than trigger parkour merely because a vault is nearby.
+        if (state != AIChaserState.Pursue &&
+            state != AIChaserState.Intercept)
+        {
+            return;
+        }
+
         if (context.IsExecutingAction)
             return;
 
@@ -363,6 +374,9 @@ public class AIChaserTactics
             return;
 
         if (ticTacCooldownTimer > 0f)
+            return;
+
+        if (ticTacJumpCooldownTimer > 0f)
             return;
 
         if (context.IsExecutingAction)

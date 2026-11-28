@@ -1832,7 +1832,7 @@ MonoBehaviour:
   roundDuration: 120
   intermissionDuration: 3
   pointsPerRound: 1
-  winsRequired: 1
+  winsRequired: 5
   maximumRounds: 5
   roundResultDuration: 6
   sceneNavigation: {fileID: 1854618609}
@@ -1887,6 +1887,7 @@ Transform:
   - {fileID: 1237679138}
   - {fileID: 252065952}
   - {fileID: 1208815795}
+  - {fileID: 242295199}
   - {fileID: 602694095}
   - {fileID: 1266786447}
   - {fileID: 1894184274}
@@ -1896,6 +1897,59 @@ Transform:
   - {fileID: 860244400}
   m_Father: {fileID: 920233326}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &242295198
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 242295199}
+  - component: {fileID: 242295200}
+  m_Layer: 11
+  m_Name: Wooden_Crate (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &242295199
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242295198}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 100, y: 100, z: 100}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 214896950}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &242295200
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242295198}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.022169553, y: 0.022169549, z: 0.020099899}
+  m_Center: {x: 0.08564454, y: 0.08488068, z: 0.009971292}
 --- !u!1 &244039721
 GameObject:
   m_ObjectHideFlags: 0
@@ -5422,7 +5476,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.05
+  m_VoxelSize: 0.06666667
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 391beaac5218be140882b85d7fb57562, type: 2}
   m_BuildHeightMesh: 0
@@ -10606,8 +10660,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1.1554047, y: 1, z: 1.0183438}
+  m_Center: {x: -0.035001297, y: 0, z: -0.00043178772}
 --- !u!114 &1395142173
 MonoBehaviour:
   m_ObjectHideFlags: 0

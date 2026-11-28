@@ -1,17 +1,109 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
 public class AIEvaderDestination
 {
-    private const float EscapeDistance = 4f;
-    private const float SampleRadius = 2f;
-    private const float PathLengthPenalty = 0.2f;
+    private const float MinimumCandidateDistance = 2f;
+    private const float MinimumEdgeClearance = 1.25f;
+    private const float PreferredEdgeClearance = 4f;
+    private const float MaximumVerticalSampleOffset = 1.5f;
 
-    private static readonly float[] CandidateAngles =
+    // Eight directions are evaluated per decision. The angular offset and
+    // radius change each time, preventing the Evader from repeating the same
+    // small set of boundary-following routes.
+    private const int CandidateCount = 8;
+    private const float MinimumRoamRadius = 7f;
+    private const float MaximumRoamRadius = 13f;
+    private const float MinimumEscapeRadius = 5f;
+    private const float MaximumEscapeRadius = 9f;
+
+    private readonly NavMeshPath candidatePath = new NavMeshPath();
+    private readonly System.Random random = new System.Random();
+
+    // Destinations that previously caused a genuine movement stall are
+    // temporarily excluded from future candidate selection.
+    private const float FailedDestinationAvoidanceRadius = 3.5f;
+    private const float FailedDestinationMemoryDuration = 7f;
+    private const int MaximumRememberedFailedDestinations = 6;
+
+    private readonly List<FailedDestination> failedDestinations =
+        new List<FailedDestination>();
+
+    private struct FailedDestination
     {
-        0f, -15f, 15f, -30f, 30f, -45f, 45f,
-        -90f, 90f, -135f, 135f, 180f
-    };
+        public Vector3 Position;
+        public float ExpiryTime;
+
+        public FailedDestination(Vector3 position, float expiryTime)
+        {
+            Position = position;
+            ExpiryTime = expiryTime;
+        }
+    }
+
+    public void RegisterFailedDestination(Vector3 position)
+    {
+        CleanupFailedDestinations();
+
+        // Refresh an existing nearby entry instead of filling the list
+        // with repeated failures at almost the same location.
+        for (int i = 0; i < failedDestinations.Count; i++)
+        {
+            if (GetHorizontalDistance(
+                    failedDestinations[i].Position,
+                    position) <= FailedDestinationAvoidanceRadius)
+            {
+                failedDestinations[i] = new FailedDestination(
+                    position,
+                    Time.time + FailedDestinationMemoryDuration);
+                return;
+            }
+        }
+
+        if (failedDestinations.Count >= MaximumRememberedFailedDestinations)
+            failedDestinations.RemoveAt(0);
+
+        failedDestinations.Add(new FailedDestination(
+            position,
+            Time.time + FailedDestinationMemoryDuration));
+
+        Debug.Log(
+            $"EVADER ROUTE FAILURE REMEMBERED | " +
+            $"Destination={position} | " +
+            $"AvoidanceDuration={FailedDestinationMemoryDuration:F1}s");
+    }
+
+    private void CleanupFailedDestinations()
+    {
+        for (int i = failedDestinations.Count - 1; i >= 0; i--)
+        {
+            if (Time.time >= failedDestinations[i].ExpiryTime)
+                failedDestinations.RemoveAt(i);
+        }
+    }
+
+    private bool IsNearFailedDestination(Vector3 candidate)
+    {
+        for (int i = 0; i < failedDestinations.Count; i++)
+        {
+            if (GetHorizontalDistance(
+                    candidate,
+                    failedDestinations[i].Position) <=
+                FailedDestinationAvoidanceRadius)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private float NextFloat(float minimum, float maximum)
+    {
+        return minimum + (float)random.NextDouble() * (maximum - minimum);
+    }
 
     public bool TryCalculate(
         AIContext context,
@@ -19,293 +111,297 @@ public class AIEvaderDestination
         out Vector3 bestDestination)
     {
         bestDestination = context.Position;
+        CleanupFailedDestinations();
 
-        bool startOnNavMesh = NavMesh.SamplePosition(
-            context.Position,
-            out NavMeshHit startHit,
-            1.0f,
-            NavMesh.AllAreas);
-        
-        if (startOnNavMesh)
+        if (!TrySampleExpectedFloor(
+                context.Position,
+                1f,
+                out NavMeshHit startHit))
         {
-            Vector3 difference = startHit.position - context.Position;
+            return false;
         }
 
-        LogVerticalNavMeshSamples(context.Position);
+        bool hasThreatInformation =
+            context.OpponentVisible ||
+            !float.IsInfinity(context.TimeSinceOpponentSeen);
 
-        Vector3 awayDirection =
-            context.Position - threatPosition;
+        Vector3 preferredDirection;
 
-        awayDirection.y = 0f;
-
-        if (awayDirection.sqrMagnitude < 0.001f)
+        if (hasThreatInformation)
         {
-            awayDirection = context.Forward;
-            awayDirection.y = 0f;
+            preferredDirection = context.Position - threatPosition;
+            preferredDirection.y = 0f;
+        }
+        else
+        {
+            // With no opponent information, roam instead of continually
+            // travelling forward along the same NavMesh boundary.
+            preferredDirection =
+                Quaternion.Euler(0f, NextFloat(0f, 360f), 0f) *
+                Vector3.forward;
         }
 
-        if (awayDirection.sqrMagnitude < 0.001f)
-            awayDirection = Vector3.forward;
+        if (preferredDirection.sqrMagnitude < 0.001f)
+            preferredDirection = context.Forward;
 
-        awayDirection.Normalize();
+        preferredDirection.y = 0f;
+
+        if (preferredDirection.sqrMagnitude < 0.001f)
+            preferredDirection = Vector3.forward;
+
+        preferredDirection.Normalize();
+
+        float angularOffset = NextFloat(-22.5f, 22.5f);
+        float currentThreatDistance =
+            Vector3.Distance(context.Position, threatPosition);
 
         float bestScore = float.NegativeInfinity;
         bool foundCandidate = false;
 
-        NavMeshPath candidatePath = new NavMeshPath();
-
-        int sampleFailures = 0;
-        int pathCalculationFailures = 0;
-        int incompletePaths = 0;
-        int completePaths = 0;
-
-        foreach (float angle in CandidateAngles)
+        for (int i = 0; i < CandidateCount; i++)
         {
+            float angle = angularOffset + i * (360f / CandidateCount);
             Vector3 direction =
-                Quaternion.Euler(0f, angle, 0f) *
-                awayDirection;
+                Quaternion.Euler(0f, angle, 0f) * preferredDirection;
 
-            Vector3 candidate = context.Position + direction * EscapeDistance;
+            float radius = hasThreatInformation
+                ? NextFloat(MinimumEscapeRadius, MaximumEscapeRadius)
+                : NextFloat(MinimumRoamRadius, MaximumRoamRadius);
 
-            Vector3 flatStart = startHit.position;
-            Vector3 flatCandidate = candidate;
+            Vector3 requestedCandidate =
+                context.Position + direction * radius;
 
-            flatStart.y = 0f;
-            flatCandidate.y = 0f;
-
-            float candidateDistance = Vector3.Distance(flatStart, flatCandidate);
-
-            if (candidateDistance < 1.25f)
+            if (!TrySampleExpectedFloor(
+                    requestedCandidate,
+                    1.75f,
+                    out NavMeshHit candidateHit))
             {
                 continue;
             }
 
-            if (!NavMesh.SamplePosition(
-                candidate,
-                out NavMeshHit hit,
-                SampleRadius,
-                NavMesh.AllAreas))
-            {
-                sampleFailures++;
- 
-            float horizontalDistance = Vector2.Distance(
-                new Vector2(candidate.x, candidate.z),
-                new Vector2(context.Position.x, context.Position.z));
-
-                // ADD THIS LINE HERE
-                LogVerticalNavMeshSamples(candidate);
-
-                continue;
-            }
-
-            Vector3 flatSampledDestination = hit.position;
-            flatSampledDestination.y = 0f;
-
-            float sampledDestinationDistance = Vector3.Distance(
-                flatStart,
-                flatSampledDestination);
-
-            if (sampledDestinationDistance < 1.25f)
+            if (GetHorizontalDistance(
+                    startHit.position,
+                    candidateHit.position) < MinimumCandidateDistance)
             {
                 continue;
             }
 
-            float verticalDifference =
-                hit.position.y - context.Position.y;
+            // Avoid selecting destinations close to locations where the
+            // character previously failed to make physical progress.
+            if (IsNearFailedDestination(candidateHit.position))
+                continue;
 
-            string floorType = verticalDifference < -1.0f
-                ? "Lower"
-                : verticalDifference > 1.0f
-                    ? "Higher"
-                    : "SameFloor";
-
-            Vector3 sameHeightCandidate = new Vector3(
-                candidate.x,
-                context.Position.y,
-                candidate.z);
-
-            bool sameHeightFound = NavMesh.SamplePosition(
-                sameHeightCandidate,
-                out NavMeshHit sameHeightHit,
-                0.5f,
-                NavMesh.AllAreas);
+            candidatePath.ClearCorners();
 
             bool pathCalculated = NavMesh.CalculatePath(
                 startHit.position,
-                hit.position,
+                candidateHit.position,
                 NavMesh.AllAreas,
                 candidatePath);
 
-            if (!pathCalculated)
+            if (!pathCalculated ||
+                candidatePath.status != NavMeshPathStatus.PathComplete)
             {
-                pathCalculationFailures++;
-
                 continue;
             }
 
-            if (candidatePath.status == NavMeshPathStatus.PathPartial)
-            {
-                incompletePaths++;
+            Vector3[] corners = candidatePath.corners;
 
-                Vector3[] partialCorners = candidatePath.corners;
-
-                if (partialCorners.Length < 2)
-                    continue;
-
-                Vector3 reachableDestination =
-                    partialCorners[partialCorners.Length - 1];
-
-                float currentDistanceFromThreat = Vector3.Distance(
-                    context.Position,
-                    threatPosition);
-
-                float reachableDistanceFromThreat = Vector3.Distance(
-                    reachableDestination,
-                    threatPosition);
-
-                // Don't choose a partial-path endpoint that brings the
-                // Evader closer to the threat.
-                if (reachableDistanceFromThreat <= currentDistanceFromThreat + 0.25f)
-                {
-                    continue;
-                }
-
-                float partialPathLength = GetPathLength(candidatePath);
-
-                float partialDistanceFromThreat = Vector3.Distance(
-                    reachableDestination,
-                    threatPosition);
-
-                Vector3 partialDirection =
-                    reachableDestination - context.Position;
-
-                partialDirection.y = 0f;
-
-                float partialAlignment = 0f;
-
-                if (partialDirection.sqrMagnitude > 0.001f)
-                {
-                    partialAlignment = Vector3.Dot(
-                        awayDirection,
-                        partialDirection.normalized);
-                }
-
-                float partialScore =
-                    partialDistanceFromThreat -
-                    partialPathLength * PathLengthPenalty +
-                    partialAlignment * 1.5f;
-
-                if (partialScore > bestScore)
-                {
-                    bestScore = partialScore;
-                    bestDestination = reachableDestination;
-                    foundCandidate = true;
-                }
-
-                continue;
-            }
-
-            if (candidatePath.status != NavMeshPathStatus.PathComplete)
+            if (corners == null || corners.Length < 2)
                 continue;
 
-            completePaths++;
-
-            float pathLength = GetPathLength(candidatePath);
-
-            float distanceFromThreat = Vector3.Distance(
-                hit.position,
+            float pathLength = GetPathLength(corners);
+            float threatDistance = GetHorizontalDistance(
+                candidateHit.position,
                 threatPosition);
 
-            Vector3 candidateDirection = hit.position - context.Position;
-            candidateDirection.y = 0f;
+            // Evaluate the route the motor must actually follow, not only its
+            // endpoint. A good endpoint can still have an opening segment
+            // that moves directly toward the Chaser.
+            float routeMinimumThreatDistance =
+                hasThreatInformation
+                    ? GetMinimumRouteThreatDistance(corners, threatPosition)
+                    : 0f;
 
-            float directionalAlignment = 0f;
+            Vector3 firstTravelDirection = corners[1] - corners[0];
+            firstTravelDirection.y = 0f;
+            Vector3 awayFromThreat = preferredDirection;
+            float firstSegmentAlignment = 0f;
 
-            if (candidateDirection.sqrMagnitude > 0.001f)
+            if (hasThreatInformation &&
+                firstTravelDirection.sqrMagnitude > 0.001f)
             {
-                directionalAlignment = Vector3.Dot(
-                    awayDirection,
-                    candidateDirection.normalized);
+                firstSegmentAlignment = Vector3.Dot(
+                    awayFromThreat,
+                    firstTravelDirection.normalized);
             }
 
-            Vector3 flatSampledStart = startHit.position;
-            Vector3 flatValidDestination = hit.position;
+            // Prefer routes with room around them rather than destinations
+            // immediately beside the NavMesh boundary.
+            float edgeClearance = PreferredEdgeClearance;
 
-            flatSampledStart.y = 0f;
-            flatValidDestination.y = 0f;
-
-            float validDestinationDistance = Vector3.Distance(
-                flatSampledStart,
-                flatValidDestination);
-
-            if (validDestinationDistance < 1.25f)
+            if (NavMesh.FindClosestEdge(
+                    candidateHit.position,
+                    out NavMeshHit edgeHit,
+                    NavMesh.AllAreas))
             {
-                continue;
+                edgeClearance = edgeHit.distance;
             }
+
+            float edgeScore = Mathf.Min(
+                edgeClearance,
+                PreferredEdgeClearance) * 0.8f;
+
+            // Penalize boundary-hugging routes without rejecting narrow
+            // corridors or small NavMesh islands entirely.
+            if (edgeClearance < MinimumEdgeClearance)
+            {
+                edgeScore -=
+                    (MinimumEdgeClearance - edgeClearance) * 1.5f;
+            }
+
+            float threatScore = hasThreatInformation
+                ? threatDistance
+                : 0f;
 
             float score =
-                distanceFromThreat -
-                pathLength * PathLengthPenalty +
-                directionalAlignment * 1.5f;
+                threatScore * 1.1f +
+                edgeScore -
+                pathLength * 0.25f;
+
+            if (hasThreatInformation)
+            {
+                // Reward separation along the route, not just at its end.
+                score += routeMinimumThreatDistance * 0.45f;
+
+                // Strongly discourage an opening segment that initially
+                // carries the Evader toward the Chaser.
+                score += firstSegmentAlignment * 3f;
+                if (firstSegmentAlignment < -0.15f)
+                    score -= 4f;
+            }
+
+            // Slight preference for movement generally away from the threat.
+            if (hasThreatInformation)
+            {
+                Vector3 travelDirection =
+                    candidateHit.position - context.Position;
+                travelDirection.y = 0f;
+
+                if (travelDirection.sqrMagnitude > 0.001f)
+                {
+                    float alignment = Vector3.Dot(
+                        preferredDirection,
+                        travelDirection.normalized);
+
+                    score += alignment * 1.25f;
+                }
+
+                // A route that does not increase separation is rarely useful
+                // when the opponent is known.
+                if (threatDistance < currentThreatDistance + 0.25f)
+                    score -= 2f;
+            }
+
+            // Small random tie-breaker reduces deterministic route repetition.
+            score += NextFloat(0f, 0.35f);
 
             if (score > bestScore)
             {
                 bestScore = score;
-                bestDestination = hit.position;
+                bestDestination = candidateHit.position;
                 foundCandidate = true;
-            }
-        }
-
-        if (foundCandidate)
-        {
-            Vector3 flatStart = context.Position;
-            Vector3 flatDestination = bestDestination;
-
-            flatStart.y = 0f;
-            flatDestination.y = 0f;
-
-            float selectedDistance =
-                Vector3.Distance(flatStart, flatDestination);
-
-            if (selectedDistance < 1.25f)
-            {
-                foundCandidate = false;
-                bestDestination = context.Position;
             }
         }
 
         return foundCandidate;
     }
 
-    private float GetPathLength(NavMeshPath path)
+    private bool TrySampleExpectedFloor(
+        Vector3 requestedPosition,
+        float radius,
+        out NavMeshHit hit)
+    {
+        if (!NavMesh.SamplePosition(
+                requestedPosition,
+                out hit,
+                radius,
+                NavMesh.AllAreas))
+        {
+            return false;
+        }
+
+        if (Mathf.Abs(hit.position.y - requestedPosition.y) >
+            MaximumVerticalSampleOffset)
+        {
+            hit = default;
+            return false;
+        }
+
+        return true;
+    }
+
+    private float GetPathLength(Vector3[] corners)
     {
         float length = 0f;
-        Vector3[] corners = path.corners;
 
         for (int i = 1; i < corners.Length; i++)
-        {
-            length += Vector3.Distance(
-                corners[i - 1],
-                corners[i]);
-        }
+            length += Vector3.Distance(corners[i - 1], corners[i]);
 
         return length;
     }
 
-    private void LogVerticalNavMeshSamples(Vector3 candidate)
+    private float GetMinimumRouteThreatDistance(
+        Vector3[] corners,
+        Vector3 threatPosition)
     {
-        float[] verticalOffsets = { 0f, 2f, 5f, 10f };
+        float minimumDistance = float.PositiveInfinity;
 
-        foreach (float offset in verticalOffsets)
+        // Measure the closest point on every traversed path segment, not
+        // only the corners. The Evader can pass close to the Chaser halfway
+        // between two corners even when both endpoints are relatively safe.
+        for (int i = 1; i < corners.Length; i++)
         {
-            Vector3 samplePosition =
-                candidate + Vector3.down * offset;
+            float distance = GetHorizontalPointToSegmentDistance(
+                threatPosition,
+                corners[i - 1],
+                corners[i]);
 
-            bool found = NavMesh.SamplePosition(
-                samplePosition,
-                out NavMeshHit hit,
-                2f,
-                NavMesh.AllAreas);
+            minimumDistance = Mathf.Min(minimumDistance, distance);
         }
+
+        return minimumDistance;
+    }
+
+    private float GetHorizontalPointToSegmentDistance(
+        Vector3 point,
+        Vector3 segmentStart,
+        Vector3 segmentEnd)
+    {
+        point.y = 0f;
+        segmentStart.y = 0f;
+        segmentEnd.y = 0f;
+
+        Vector3 segment = segmentEnd - segmentStart;
+        float segmentLengthSquared = segment.sqrMagnitude;
+
+        if (segmentLengthSquared <= 0.0001f)
+            return Vector3.Distance(point, segmentStart);
+
+        float projection = Vector3.Dot(
+            point - segmentStart,
+            segment) / segmentLengthSquared;
+
+        projection = Mathf.Clamp01(projection);
+
+        Vector3 closestPoint = segmentStart + segment * projection;
+        return Vector3.Distance(point, closestPoint);
+    }
+
+    private float GetHorizontalDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0f;
+        b.y = 0f;
+        return Vector3.Distance(a, b);
     }
 }

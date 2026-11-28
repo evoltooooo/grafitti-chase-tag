@@ -68,6 +68,21 @@ public class CharacterBuffNerf : MonoBehaviour
         UpdateEffectDurations();
     }
 
+    // Read-only eligibility query used by AI before it approaches a token.
+    // Refreshing an already-active token remains allowed even at the effect cap.
+    public bool CanApplyToken(BuffNerfTokenData tokenData)
+    {
+        if (tokenData == null || !CanReceiveEffect(tokenData))
+            return false;
+
+        bool alreadyActive = activeEffects.Exists(effect =>
+            effect.data != null &&
+            effect.data.TokenId == tokenData.TokenId
+        );
+
+        return alreadyActive || activeEffects.Count < MaxActiveEffects;
+    }
+
     // Called when this character collects a token.
     public bool TryApplyToken(BuffNerfTokenData tokenData)
     {

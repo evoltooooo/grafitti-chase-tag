@@ -14,10 +14,19 @@ public class AIPerception : MonoBehaviour
     [SerializeField] private CharacterMotor opponentMotor;
 
     [Header("Vision")]
+    [Min(0f)]
     [SerializeField] private float visionRange = 30f;
+
+    [Tooltip("Horizontal field of view in degrees. 120 means 60 degrees to either side of forward.")]
+    [Range(0f, 360f)]
+    [SerializeField] private float visionAngle = 120f;
+
     [SerializeField] private LayerMask visionBlockingLayers;
 
+    [Min(0f)]
     [SerializeField] private float eyeHeight = 1.5f;
+
+    [Min(0f)]
     [SerializeField] private float targetHeight = 1.0f;
 
 
@@ -26,10 +35,11 @@ public class AIPerception : MonoBehaviour
     // =========================================================
 
     public bool OpponentVisible { get; private set; }
-
     public Vector3 OpponentPosition { get; private set; }
-
     public Vector3 OpponentVelocity { get; private set; }
+
+    public float VisionRange => visionRange;
+    public float VisionAngle => visionAngle;
 
 
     // =========================================================
@@ -37,9 +47,7 @@ public class AIPerception : MonoBehaviour
     // =========================================================
 
     public Vector3 LastKnownOpponentPosition { get; private set; }
-
     public Vector3 LastKnownOpponentVelocity { get; private set; }
-
     public float TimeSinceOpponentSeen { get; private set; }
 
 
@@ -52,9 +60,20 @@ public class AIPerception : MonoBehaviour
         if (characterMotor == null)
             characterMotor = GetComponent<CharacterMotor>();
 
-        TimeSinceOpponentSeen = Mathf.Infinity;
-    }
+        if (characterMotor == null)
+        {
+            Debug.LogError(
+                $"AI PERCEPTION INITIALIZATION FAILED | " +
+                $"{name} requires a CharacterMotor on the same GameObject.",
+                this
+            );
 
+            enabled = false;
+            return;
+        }
+
+        TimeSinceOpponentSeen = float.PositiveInfinity;
+    }
 
     private void Update()
     {
@@ -63,81 +82,83 @@ public class AIPerception : MonoBehaviour
 
 
     // =========================================================
-    // PERCEPTION
+    // REFERENCES / RESET
     // =========================================================
 
     public void SetOpponent(
-    Transform opponent,
-    CharacterMotor opponentCharacterMotor)
+        Transform opponent,
+        CharacterMotor opponentCharacterMotor)
     {
+        bool opponentChanged =
+            opponentTransform != opponent ||
+            opponentMotor != opponentCharacterMotor;
+
         opponentTransform = opponent;
         opponentMotor = opponentCharacterMotor;
+
+        if (opponentChanged)
+            ResetPerceptionMemory();
     }
-    
+
+    public void ResetForNewRound()
+    {
+        ResetPerceptionMemory();
+    }
+
+    private void ResetPerceptionMemory()
+    {
+        OpponentVisible = false;
+        OpponentPosition = Vector3.zero;
+        OpponentVelocity = Vector3.zero;
+
+        LastKnownOpponentPosition = Vector3.zero;
+        LastKnownOpponentVelocity = Vector3.zero;
+        TimeSinceOpponentSeen = float.PositiveInfinity;
+    }
+
+
+    // =========================================================
+    // PERCEPTION
+    // =========================================================
+
     private void UpdatePerception()
     {
-        if (opponentTransform == null)
+        if (characterMotor == null || opponentTransform == null)
         {
             OpponentVisible = false;
-            TimeSinceOpponentSeen += Time.deltaTime;
+            OpponentPosition = Vector3.zero;
+            OpponentVelocity = Vector3.zero;
+
+            if (!float.IsInfinity(TimeSinceOpponentSeen))
+                TimeSinceOpponentSeen += Time.deltaTime;
+
             return;
         }
 
-        OpponentPosition =
-            opponentTransform.position;
+        // This game uses full-arena awareness: the AI always knows the
+        // opponent's live transform and velocity, regardless of distance,
+        // facing direction, vertical separation, or intervening geometry.
+        OpponentVisible = true;
+        OpponentPosition = opponentTransform.position;
+        OpponentVelocity = opponentMotor != null
+            ? opponentMotor.Velocity
+            : Vector3.zero;
 
-        if (opponentMotor != null)
-        {
-            OpponentVelocity =
-                opponentMotor.Velocity;
-        }
-
-        bool inRange =
-            IsOpponentInRange();
-
-        Collider blockingCollider = null;
-
-        bool hasLineOfSight =
-            inRange && HasLineOfSight(out blockingCollider);
-
-        if (OpponentVisible != hasLineOfSight)
-        {
-            float distance = Vector3.Distance(
-                characterMotor.transform.position,
-                opponentTransform.position
-            );
-        }
-
-        OpponentVisible = hasLineOfSight;
-
-        if (OpponentVisible)
-        {
-            LastKnownOpponentPosition =
-                OpponentPosition;
-
-            LastKnownOpponentVelocity =
-                OpponentVelocity;
-
-            TimeSinceOpponentSeen = 0f;
-        }
-        else
-        {
-            TimeSinceOpponentSeen +=
-                Time.deltaTime;
-        }
+        LastKnownOpponentPosition = OpponentPosition;
+        LastKnownOpponentVelocity = OpponentVelocity;
+        TimeSinceOpponentSeen = 0f;
     }
-
 
     // =========================================================
     // RANGE
     // =========================================================
 
-    private bool IsOpponentInRange()
+    private bool IsOpponentInRange(Vector3 targetPosition)
     {
         float distance =
             Vector3.Distance(
                 characterMotor.transform.position,
-                opponentTransform.position
+                targetPosition
             );
 
         return distance <= visionRange;
@@ -145,48 +166,62 @@ public class AIPerception : MonoBehaviour
 
 
     // =========================================================
+    // FIELD OF VIEW
+    // =========================================================
+
+    private bool IsOpponentInsideFieldOfView(Vector3 targetPosition)
+    {
+        // Use a horizontal cone so vertical platform differences do not
+        // distort the configured 120-degree field of view.
+        Vector3 forward = characterMotor.transform.forward;
+        Vector3 toTarget = targetPosition - characterMotor.transform.position;
+
+        forward.y = 0f;
+        toTarget.y = 0f;
+
+        if (toTarget.sqrMagnitude <= 0.0001f)
+            return true;
+
+        if (forward.sqrMagnitude <= 0.0001f)
+            return true;
+
+        float angle =
+            Vector3.Angle(forward.normalized, toTarget.normalized);
+
+        return angle <= visionAngle * 0.5f;
+    }
+
+
+    // =========================================================
     // LINE OF SIGHT
     // =========================================================
 
-    private bool HasLineOfSight(out Collider blockingCollider)
+    private bool HasLineOfSight(Vector3 targetPosition)
     {
-        blockingCollider = null;
-
         Vector3 origin =
             characterMotor.transform.position +
             Vector3.up * eyeHeight;
 
         Vector3 target =
-            opponentTransform.position +
+            targetPosition +
             Vector3.up * targetHeight;
 
         Vector3 direction = target - origin;
-
         float distance = direction.magnitude;
 
         if (distance <= 0.001f)
             return true;
 
-        direction.Normalize();
+        direction /= distance;
 
-        Debug.DrawLine(
-            origin,
-            target,
-            Color.green
-        );
+        Debug.DrawLine(origin, target, Color.green);
 
-        if (Physics.Raycast(
+        return !Physics.Raycast(
             origin,
             direction,
-            out RaycastHit hit,
             distance,
             visionBlockingLayers,
-            QueryTriggerInteraction.Ignore))
-        {
-            blockingCollider = hit.collider;
-            return false;
-        }
-
-        return true;
+            QueryTriggerInteraction.Ignore
+        );
     }
 }

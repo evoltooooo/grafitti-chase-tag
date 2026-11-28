@@ -153,6 +153,22 @@ public class AIChaserController
         }
 
         // =====================================================
+        // IMMEDIATE REACQUISITION
+        // =====================================================
+
+        // Search has no value once the Player is visible again. Switch
+        // immediately instead of waiting for the normal commitment timer;
+        // otherwise the Chaser can stand still for up to the commitment
+        // duration while it is already seeing the target.
+        if (context.OpponentVisible &&
+            currentState == AIChaserState.Search)
+        {
+            chaserCommitment.ForceState(desiredState);
+            chaser.SetState(desiredState);
+            return;
+        }
+
+        // =====================================================
         // NORMAL TRANSITION
         // =====================================================
 
@@ -175,6 +191,26 @@ public class AIChaserController
     public bool HasReachedPartialPathEnd()
     {
         return chaser.HasReachedPartialPathEnd();
+    }
+
+    public bool CanDivertForToken(AIContext context)
+    {
+        // Full-arena awareness means the Chaser no longer enters Search
+        // because of field-of-view or line-of-sight loss. Permit token
+        // evaluation only when the Player is outside the immediate pursuit
+        // radius. AITokenEvaluator still checks whether the token route is
+        // tactically safe and does not create an excessive detour.
+        float opponentDistance =
+            Vector3.Distance(context.Position, context.OpponentPosition);
+
+        bool opponentIsNotAnImmediateThreat =
+            context.OpponentVisible &&
+            opponentDistance > 9f;
+
+        return opponentIsNotAnImmediateThreat &&
+               !chaser.IsFollowingPartialPath &&
+               !chaser.HasReachedPartialPathEnd() &&
+               !chaser.IsAscendingPartialPath();
     }
 
     private void UpdateTactics(
@@ -241,10 +277,40 @@ public class AIChaserController
         if (distance > maximumTagDistance)
             return;
 
-        // Throttle attempts so the AI does not request Tag every frame.
-        tagAttemptTimer = TagAttemptInterval;
+        // The tag detector uses a forward-facing horizontal cone. Check
+        // the same effective half-angle here so the AI does not waste a
+        // full Tag action while looking away from a visible Player.
+        Vector3 forward = characterMotor.transform.forward;
+        forward.y = 0f;
 
+        if (forward.sqrMagnitude <= 0.001f ||
+            toOpponent.sqrMagnitude <= 0.001f)
+        {
+            return;
+        }
+
+        float angle = Vector3.Angle(
+            forward.normalized,
+            toOpponent.normalized
+        );
+
+        // The opponent Transform is only an approximation of the target
+        // collider's closest point, so allow a small margin here. The
+        // CharacterTagDetector remains the final authority on success.
+        const float colliderAlignmentMargin = 5f;
+
+        if (angle >
+            tagDetector.EffectiveTagHalfAngle + colliderAlignmentMargin)
+        {
+            return;
+        }
+
+        // Throttle attempts so the AI does not request Tag every frame.
         bool tagPerformed =
             actionController.RequestTag();
+
+        tagAttemptTimer = tagPerformed
+            ? TagAttemptInterval
+            : 0.1f;
     }
 }

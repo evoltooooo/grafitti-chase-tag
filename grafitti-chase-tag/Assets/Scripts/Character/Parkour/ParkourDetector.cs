@@ -40,39 +40,32 @@ public class ParkourDetector : MonoBehaviour
         }
     }
 
+    public bool TryDetectAction(ParkourActionData actionData, out ParkourTarget target)
+    {
+        return TryDetectAction(actionData, Vector3.zero, out target);
+    }
+
     public bool TryDetectAction(
         ParkourActionData actionData,
+        Vector3 requestedForward,
         out ParkourTarget target)
     {
         target = default;
-
         if (actionData == null)
             return false;
 
         switch (actionData.parkourActionType)
         {
             case ParkourActionType.Vault:
-                return vaultDetector.TryDetect(
-                    actionData,
-                    parkourLayers,
-                    out target);
-
+                if (requestedForward.sqrMagnitude > 0.001f)
+                    return vaultDetector.TryDetect(actionData, parkourLayers, requestedForward, out target);
+                return vaultDetector.TryDetect(actionData, parkourLayers, out target);
             case ParkourActionType.Climb:
-                return climbDetector.TryDetect(
-                    actionData,
-                    out target);
-
+                return climbDetector.TryDetect(actionData, out target);
             case ParkourActionType.TicTac:
-                return ticTacDetector.TryDetect(
-                    actionData,
-                    parkourLayers,
-                    out target);
-
+                return ticTacDetector.TryDetect(actionData, parkourLayers, out target);
             case ParkourActionType.PoleSpin:
-                return poleSpinDetector.TryDetect(
-                    actionData,
-                    out target);
-
+                return poleSpinDetector.TryDetect(actionData, out target);
             default:
                 return false;
         }

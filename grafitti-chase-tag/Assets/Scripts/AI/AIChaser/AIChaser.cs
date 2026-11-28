@@ -23,6 +23,10 @@ public class AIChaser
     private bool hasLeftPartialPathSurface;
     private bool isAscendingPartialPath;
 
+    // Prevent a completed route (especially Search to the last-known
+    // position) from being rebuilt every frame.
+    private bool hasReachedDestination;
+
     public AIChaser(
         AISteering steering,
         AINavigation navigation,
@@ -87,6 +91,7 @@ public class AIChaser
         // Invalidate the previous destination.
         hasPathDestination = false;
         lastPathDestination = Vector3.zero;
+        hasReachedDestination = false;
 
         // Allow the new state to build a path immediately.
         pathRetryTimer = 0f;
@@ -96,6 +101,9 @@ public class AIChaser
     }
 
     public AIChaserState CurrentState => state;
+
+    public bool IsFollowingPartialPath =>
+        navigation.IsPartialPath;
 
     public bool HasReachedPartialPathEnd()
     {
@@ -170,6 +178,15 @@ public class AIChaser
             return;
         }
 
+        // There is no meaningful search destination before the opponent
+        // has ever been seen (or immediately after a round reset).
+        if (float.IsInfinity(context.TimeSinceOpponentSeen) ||
+            float.IsNaN(context.TimeSinceOpponentSeen))
+        {
+            Stop(actionController);
+            return;
+        }
+
         Vector3 destination =
             this.destination.Calculate(
                 context,
@@ -226,16 +243,34 @@ public class AIChaser
             return;
         }
 
-        bool destinationChanged =
-            !hasPathDestination ||
-            !navigation.HasPath ||
+        bool destinationMoved =
+            hasPathDestination &&
             Vector3.Distance(
                 lastPathDestination,
                 destination
             ) >= destinationRepathDistance;
 
+        bool needsInitialPath =
+            !hasPathDestination;
+
+        // If a path disappears unexpectedly, retry it. A route that was
+        // deliberately completed is different: wait for its destination
+        // to move or for the AI state to change.
+        bool pathLostBeforeArrival =
+            hasPathDestination &&
+            !navigation.HasPath &&
+            !navigation.ReachedPartialPathEnd &&
+            !hasReachedDestination;
+
+        bool destinationChanged =
+            needsInitialPath ||
+            destinationMoved ||
+            pathLostBeforeArrival;
+
         if (destinationChanged && pathRetryTimer <= 0f)
         {
+            hasReachedDestination = false;
+
             bool pathBuilt =
                 navigation.TryBuildPath(
                     context.Position,
@@ -246,6 +281,7 @@ public class AIChaser
             {
                 lastPathDestination = destination;
                 hasPathDestination = true;
+                hasReachedDestination = false;
 
                 // A complete NavMesh path means the AI no longer
                 // needs the upward-climb recovery for a partial path.
@@ -355,6 +391,10 @@ public class AIChaser
 
             }
 
+            // A complete route has reached its destination. Do not
+            // rebuild the same route every frame; moving-target states
+            // will rebuild when the destination moves far enough.
+            hasReachedDestination = true;
             Stop(actionController);
             return;
         }
@@ -400,6 +440,7 @@ public class AIChaser
 
         lastPathDestination = Vector3.zero;
         hasPathDestination = false;
+        hasReachedDestination = false;
         pathRetryTimer = 0f;
 
         isDescendingPartialPath = false;

@@ -97,8 +97,15 @@ public class CharacterStamina : MonoBehaviour
         if (amountPerSecond <= 0f)
             return;
 
+        float costMultiplier = buffNerf != null
+            ? buffNerf.GetMultiplier(
+                BuffNerfEffectType.StaminaCostMultiplier)
+            : 1f;
+
         currentStamina -=
-            amountPerSecond * Time.deltaTime;
+            amountPerSecond *
+            costMultiplier *
+            Time.deltaTime;
 
         currentStamina =
             Mathf.Max(0f, currentStamina);

@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.AI;
 
 
 public class AIEvader
@@ -21,6 +20,7 @@ public class AIEvader
     private float dropStartHeight;
     private float dropPhaseTimer;
     private float dropCooldownTimer;
+    private float dropSearchTimer;
 
     private const float DropCooldown = 2f;
     private const float MinimumUsefulEscapeGain = 1f;
@@ -41,9 +41,17 @@ public class AIEvader
 
     public bool IsApproachingFinalCorner { get; private set; }
 
+    public bool CanDivertForToken =>
+        dropPhase == DropPhase.None &&
+        !postClimbRecoveryPending &&
+        !wasExecutingAction &&
+        !movement.IsPartialNavigationPath;
+
     private const float ThreatRecheckInterval = 0.2f;
-    private const float EscapeReevaluationInterval = 0.75f;
-    private const float PostClimbRecoveryTimeout = 2.5f;
+    private const float EscapeReevaluationInterval = 1.5f;
+    private const float DropSearchInterval = 0.75f;
+    private const float PostClimbRecoveryWarningTime = 2.5f;
+    private bool postClimbRecoveryWarningLogged;
 
     private float threatRecheckTimer;
     private float escapeReevaluationTimer;
@@ -82,14 +90,15 @@ public class AIEvader
     }
     public void Update(
         AIContext context,
-        CharacterActionController actionController)
+        CharacterActionController actionController,
+        bool lowObstacleAhead)
     {
         // Actions retain control of movement while executing.
         if (context.IsExecutingAction)
         {
             wasExecutingAction = true;
 
-            if (context.CurrentActionType == CharacterActionType.Climb)
+            if (context.CurrentParkourActionType == ParkourActionType.Climb)
                 wasExecutingClimb = true;
 
             return;
@@ -122,46 +131,53 @@ public class AIEvader
             threatRecheckTimer = 0f;
         }
 
-        // Do not let normal navigation compete with recovery.
+        // Do not resume route planning while the character is still airborne
+        // after Climb. The old timeout resumed navigation midair.
         if (postClimbRecoveryPending)
         {
             postClimbRecoveryTimer += Time.deltaTime;
 
-            bool recoveryGrounded = context.IsGrounded;
-            bool recoveryTimedOut =
-                postClimbRecoveryTimer >= PostClimbRecoveryTimeout;
-
-            if (!recoveryGrounded && !recoveryTimedOut)
+            if (!context.IsGrounded)
             {
+                if (!postClimbRecoveryWarningLogged &&
+                    postClimbRecoveryTimer >= PostClimbRecoveryWarningTime)
+                {
+                    postClimbRecoveryWarningLogged = true;
+
+                    Debug.LogWarning(
+                        $"AI EVADER POST-CLIMB RECOVERY STILL AIRBORNE | " +
+                        $"Position={context.Position} | " +
+                        $"VerticalVelocity={context.Velocity.y:F2} | " +
+                        $"Elapsed={postClimbRecoveryTimer:F2}");
+                }
+
                 actionController.SetMovementIntent(
                     new CharacterMovementIntent(
                         Vector3.zero,
                         false,
                         Vector2.zero));
-
                 return;
             }
-    
-            bool landingOnNavMesh = NavMesh.SamplePosition(
-                context.Position,
-                out NavMeshHit landingHit,
-                0.1f,
-                NavMesh.AllAreas);
-
-            float landingSampleDistance = landingOnNavMesh
-                ? Vector3.Distance(context.Position, landingHit.position)
-                : -1f;
 
             postClimbRecoveryPending = false;
             postClimbRecoveryTimer = 0f;
+            postClimbRecoveryWarningLogged = false;
 
             movement.InvalidateDestination();
             threatRecheckTimer = 0f;
-        }
+            escapeReevaluationTimer = 0f;
 
+            Debug.Log(
+                $"AI EVADER POST-CLIMB RECOVERY COMPLETE | " +
+                $"Position={context.Position}");
+        }
         dropCooldownTimer = Mathf.Max(
             0f,
             dropCooldownTimer - Time.deltaTime);
+
+        dropSearchTimer = Mathf.Max(
+            0f,
+            dropSearchTimer - Time.deltaTime);
 
         if (UpdateDropPhase(context, actionController))
             return;
@@ -193,16 +209,15 @@ public class AIEvader
         escapeReevaluationTimer -= Time.deltaTime;
 
         bool shouldRecheckThreat =
-            context.OpponentVisible &&
             threatRecheckTimer <= 0f &&
-            movement.NeedsDestination;
+            movement.NeedsDestination &&
+            movement.CanRetry;
 
         bool shouldFindDestination =
             movement.NeedsDestination &&
             movement.CanRetry;
 
         bool shouldReevaluateEscape =
-            context.OpponentVisible &&
             movement.HasNavigationPath &&
             escapeReevaluationTimer <= 0f;
 
@@ -210,6 +225,11 @@ public class AIEvader
             shouldFindDestination ||
             shouldReevaluateEscape)
         {
+            // Transfer genuine movement-stall information to the route
+            // selector before it evaluates the next batch of candidates.
+            if (movement.TryConsumeFailedDestination(out Vector3 failedDestination))
+                destination.RegisterFailedDestination(failedDestination);
+
             bool foundDestination = destination.TryCalculate(
                 context,
                 threatPosition,
@@ -228,11 +248,8 @@ public class AIEvader
 
                 threatRecheckTimer = ThreatRecheckInterval;
 
-                if (context.OpponentVisible)
-                {
-                    escapeReevaluationTimer =
-                        EscapeReevaluationInterval;
-                }
+                escapeReevaluationTimer =
+                    EscapeReevaluationInterval;
             }
             else
             {
@@ -243,10 +260,10 @@ public class AIEvader
 
                 threatRecheckTimer = 0.1f;
 
-                if (context.OpponentVisible &&
-                    movement.HasNavigationPath)
+                if (movement.HasNavigationPath)
                 {
-                    escapeReevaluationTimer = 0.2f;
+                    escapeReevaluationTimer =
+                        EscapeReevaluationInterval;
                 }
             }
         }
@@ -255,6 +272,19 @@ public class AIEvader
             context,
             CurrentState,
             threatPosition);
+
+        // A detected low obstacle is an immediate traversal need.
+        // Prepare sprint only while actively evading, grounded, and with
+        // enough stamina; never force sprint during recovery/repositioning.
+        const float MinimumSlideSprintStamina = 0.15f;
+
+        if (lowObstacleAhead &&
+            CurrentState == AIEvaderState.Evade &&
+            context.IsGrounded &&
+            context.NormalizedStamina > MinimumSlideSprintStamina)
+        {
+            WantsToSprint = true;
+        }
 
         IsApproachingFinalCorner =
             movement.IsApproachingFinalCorner(context.Position);
@@ -272,11 +302,15 @@ public class AIEvader
     {
         if (dropPhase != DropPhase.None ||
             !context.IsGrounded ||
-            !context.OpponentVisible ||
-            dropCooldownTimer > 0f)
+            dropCooldownTimer > 0f ||
+            dropSearchTimer > 0f)
         {
             return false;
         }
+
+        // Drop probing uses physics and NavMesh queries. Throttle failed
+        // searches so it cannot run every frame while the AI is near an edge.
+        dropSearchTimer = DropSearchInterval;
 
         Vector3 escapeDirection = context.Position - threatPosition;
         escapeDirection.y = 0f;
@@ -284,11 +318,10 @@ public class AIEvader
         if (escapeDirection.sqrMagnitude < 0.001f)
             return false;
 
-        dropCooldownTimer = DropCooldown;
-
         if (!dropPlanner.TryFindDropCandidate(
             context.Position,
             escapeDirection,
+            threatPosition,
             selfTransform,
             dropLandingMask,
             maximumDropHeight,
@@ -326,6 +359,8 @@ public class AIEvader
         {
             return false;
         }
+
+        dropCooldownTimer = DropCooldown;
 
         dropApproachPoint = approachPoint;
         dropLandingPoint = landingPoint;
@@ -520,10 +555,12 @@ public class AIEvader
         dropStartHeight = 0f;
         dropPhaseTimer = 0f;
         dropCooldownTimer = 0f;
+        dropSearchTimer = 0f;
 
         threatRecheckTimer = 0f;
         escapeReevaluationTimer = 0f;
         postClimbRecoveryTimer = 0f;
+        postClimbRecoveryWarningLogged = false;
 
         wasExecutingAction = false;
         wasExecutingClimb = false;

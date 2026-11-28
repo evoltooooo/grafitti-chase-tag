@@ -8,139 +8,84 @@ public class VaultDetector : MonoBehaviour
     private void Awake()
     {
         if (environmentDetector == null)
-        {
-            environmentDetector =
-                GetComponent<ParkourEnvironmentDetector>();
-        }
+            environmentDetector = GetComponent<ParkourEnvironmentDetector>();
     }
 
+    // Existing player behavior remains based on the current character facing.
+    public bool TryDetect(ParkourActionData actionData, LayerMask parkourLayers, out ParkourTarget target)
+    {
+        Vector3 forward = environmentDetector != null
+            ? environmentDetector.GetHorizontalForward()
+            : transform.forward;
+        return TryDetect(actionData, parkourLayers, forward, out target);
+    }
+
+    // AI can query a route direction before rotating the character toward it.
     public bool TryDetect(
         ParkourActionData actionData,
         LayerMask parkourLayers,
+        Vector3 requestedForward,
         out ParkourTarget target)
     {
         target = default;
-
-        if (actionData == null)
+        if (actionData == null || environmentDetector == null)
             return false;
 
-        Vector3 forward =
-            environmentDetector.GetHorizontalForward();
+        Vector3 forward = requestedForward;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.001f)
+            return false;
+        forward.Normalize();
 
-        float maxDistance =
-            actionData.maxTriggerDistance;
-
-        float maxHeight =
-            actionData.maxObstacleHeight;
-
-        Vector3 origin =
-            transform.position +
-            Vector3.up * 0.5f;
-
+        Vector3 origin = transform.position + Vector3.up * 0.5f;
         if (!environmentDetector.TryDetectObstacle(
-                origin,
-                actionData.detectionRadius,
-                forward,
-                maxDistance,
-                parkourLayers,
+                origin, actionData.detectionRadius, forward,
+                actionData.maxTriggerDistance, parkourLayers,
                 out RaycastHit obstacleHit))
-        {
             return false;
-        }
+
+        // Probe just inside the obstacle footprint so a ray starting on its
+        // front face does not miss a thin top edge.
+        Vector3 topProbe = obstacleHit.point +
+            forward * Mathf.Min(0.12f, actionData.detectionRadius * 0.25f);
 
         if (!environmentDetector.TryDetectTopSurface(
-                obstacleHit.point,
-                maxHeight,
-                maxHeight + 1f,
-                parkourLayers,
-                out RaycastHit topHit))
-        {
+                topProbe, actionData.maxObstacleHeight,
+                actionData.maxObstacleHeight + 1f,
+                parkourLayers, out RaycastHit topHit))
             return false;
-        }
-        
-        float obstacleHeight =
-            topHit.point.y -
-            transform.position.y;
 
-        if (!environmentDetector.IsHeightValid(
-                obstacleHeight,
-                actionData))
-        {
+        float obstacleHeight = topHit.point.y - transform.position.y;
+        if (!environmentDetector.IsHeightValid(obstacleHeight, actionData))
             return false;
-        }
 
-        // Calculate the obstacle's far edge along the
-        // character's forward direction.
-        Bounds obstacleBounds =
-            obstacleHit.collider.bounds;
-
-        Vector3 boundsCenter =
-            obstacleBounds.center;
-
-        Vector3 boundsExtents =
-            obstacleBounds.extents;
-
-        // Project the collider's bounds onto the
-        // horizontal forward direction.
+        Bounds bounds = obstacleHit.collider.bounds;
         float projectedHalfDepth =
-            Mathf.Abs(forward.x) * boundsExtents.x +
-            Mathf.Abs(forward.z) * boundsExtents.z;
+            Mathf.Abs(forward.x) * bounds.extents.x +
+            Mathf.Abs(forward.z) * bounds.extents.z;
+        float obstacleCenterDistance = Vector3.Dot(
+            bounds.center - transform.position, forward);
+        float farEdgeDistance = obstacleCenterDistance + projectedHalfDepth;
 
-        float obstacleCenterDistance =
-            Vector3.Dot(
-                boundsCenter - transform.position,
-                forward
-            );
-
-        float farEdgeDistance =
-            obstacleCenterDistance + projectedHalfDepth;
-
-        // Add the configurable landing distance beyond
-        // the obstacle's far edge.
-        Vector3 landingOrigin =
-            transform.position +
+        Vector3 landingOrigin = transform.position +
             forward * (farEdgeDistance + actionData.landingDistance);
-
         landingOrigin.y = topHit.point.y;
 
         if (!environmentDetector.TryDetectLanding(
-                landingOrigin,
-                1.5f,
-                3f,
-                groundLayers,
+                landingOrigin, 1.5f, 3f, groundLayers,
                 out RaycastHit landingHit))
-        {
             return false;
-        }
 
-        Vector3 takeoffPosition =
-            transform.position;
-
-        Vector3 landingPosition =
-            landingHit.point;
-
-        Vector3 interactionPosition =
-            topHit.point;
-
-        Quaternion targetRotation =
-            Quaternion.LookRotation(
-                forward,
-                Vector3.up
-            );
-
-        target =
-            new ParkourTarget(
-                ParkourActionType.Vault,
-                takeoffPosition,
-                landingPosition,
-                interactionPosition,
-                Vector3.zero,
-                obstacleHit.normal,
-                targetRotation,
-                obstacleHeight,
-                obstacleHit.distance
-            );
-
+        target = new ParkourTarget(
+            ParkourActionType.Vault,
+            transform.position,
+            landingHit.point,
+            topHit.point,
+            Vector3.zero,
+            obstacleHit.normal,
+            Quaternion.LookRotation(forward, Vector3.up),
+            obstacleHeight,
+            obstacleHit.distance);
         return true;
     }
 }

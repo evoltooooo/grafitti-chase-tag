@@ -54,18 +54,19 @@ public class AIController : MonoBehaviour
     [SerializeField] private float maximumEvaderDropHeight = 6f;
     [SerializeField] private float dropApproachDistance = 0.6f;
 
+    [Header("Buff/Nerf Intelligence")]
+    [SerializeField] private BuffNerfManager buffNerfManager;
+    [SerializeField] private CharacterBuffNerf characterBuffNerf;
+
 
     // =========================================================
     // AI
     // =========================================================
 
     private AIContext context;
-
     private AIChaserController chaserController;
     private AIEvaderController evaderController;
-
-    // Future:
-    // private AIEvaderController evaderController;
+    private AITokenEvaluator tokenEvaluator;
 
 
     // =========================================================
@@ -74,88 +75,155 @@ public class AIController : MonoBehaviour
 
     private void Awake()
     {
-        if (characterRole == null)
-            characterRole =
-                GetComponent<CharacterRole>();
+        ResolveLocalReferences();
 
-        if (characterMotor == null)
-            characterMotor =
-                GetComponent<CharacterMotor>();
+        if (!ValidateRequiredDependencies())
+        {
+            enabled = false;
+            return;
+        }
 
-        if (characterStamina == null)
-            characterStamina =
-                GetComponent<CharacterStamina>();
+        context = new AIContext();
+        tokenEvaluator = new AITokenEvaluator();
 
-        if (actionRuntime == null)
-            actionRuntime =
-                GetComponent<CharacterActionRuntime>();
+        chaserController = new AIChaserController(
+            characterMotor,
+            tagDetector,
+            destinationRepathDistance,
+            pathRetryInterval,
+            minPredictionTime,
+            maxPredictionTime,
+            minInterceptLeadTime,
+            maxInterceptLeadTime,
+            minimumChaserStateTime,
+            chaserSlideCooldown,
+            parkourCheckInterval,
+            slideDetectionDistance,
+            slideLowDetectionHeight,
+            slideHighDetectionHeight,
+            slideObstacleMask
+        );
 
-        if (actionController == null)
-            actionController =
-                GetComponent<CharacterActionController>();
+        evaderController = new AIEvaderController(
+            characterMotor,
+            destinationRepathDistance,
+            pathRetryInterval,
+            evaderSlideCooldown,
+            slideDetectionDistance,
+            slideLowDetectionHeight,
+            slideHighDetectionHeight,
+            slideObstacleMask,
+            transform,
+            dropLandingMask,
+            maximumEvaderDropHeight,
+            dropApproachDistance
+        );
 
-        if (perception == null)
-            perception =
-                GetComponent<AIPerception>();
-
-        if (tagDetector == null)
-            tagDetector = GetComponent<CharacterTagDetector>();
-
-
-        context =
-            new AIContext();
-
-
-        chaserController =
-            new AIChaserController(
-                characterMotor,
-                tagDetector,
-                destinationRepathDistance,
-                pathRetryInterval,
-                minPredictionTime,
-                maxPredictionTime,
-                minInterceptLeadTime,
-                maxInterceptLeadTime,
-                minimumChaserStateTime,
-                chaserSlideCooldown,
-                parkourCheckInterval,
-                slideDetectionDistance,
-                slideLowDetectionHeight,
-                slideHighDetectionHeight,
-                slideObstacleMask
-            );
-        
-            evaderController = new AIEvaderController(
-                characterMotor,
-                destinationRepathDistance,
-                pathRetryInterval,
-                evaderSlideCooldown,
-                slideDetectionDistance,
-                slideLowDetectionHeight,
-                slideHighDetectionHeight,
-                slideObstacleMask,
-                transform,
-                dropLandingMask,
-                maximumEvaderDropHeight,
-                dropApproachDistance
-            );
+        // If AIController has an Inspector-assigned opponent, synchronize it.
+        // Otherwise preserve any opponent reference already assigned directly
+        // on AIPerception until GameplayCharacterSpawner calls SetOpponent().
+        if (opponentTransform != null)
+            perception.SetOpponent(opponentTransform, opponentMotor);
     }
 
     private void Update()
     {
         if (GameplayInputLock.IsLocked)
         {
-            if (actionController != null)
-                actionController.SetMovementIntent(default);
-
+            actionController.SetMovementIntent(default);
             return;
         }
-        
+
         UpdateContext();
-
         UpdateAI();
-
         actionController.TickMovement();
+    }
+
+
+    // =========================================================
+    // INITIALIZATION / VALIDATION
+    // =========================================================
+
+    private void ResolveLocalReferences()
+    {
+        if (characterRole == null)
+            characterRole = GetComponent<CharacterRole>();
+
+        if (characterMotor == null)
+            characterMotor = GetComponent<CharacterMotor>();
+
+        if (characterStamina == null)
+            characterStamina = GetComponent<CharacterStamina>();
+
+        if (actionRuntime == null)
+            actionRuntime = GetComponent<CharacterActionRuntime>();
+
+        if (actionController == null)
+            actionController = GetComponent<CharacterActionController>();
+
+        if (perception == null)
+            perception = GetComponent<AIPerception>();
+
+        if (tagDetector == null)
+            tagDetector = GetComponent<CharacterTagDetector>();
+
+        if (characterBuffNerf == null)
+            characterBuffNerf = GetComponent<CharacterBuffNerf>();
+
+        if (buffNerfManager == null)
+            buffNerfManager = FindFirstObjectByType<BuffNerfManager>();
+
+        if (opponentTransform != null && opponentMotor == null)
+            opponentMotor = opponentTransform.GetComponent<CharacterMotor>();
+    }
+
+    private bool ValidateRequiredDependencies()
+    {
+        bool valid = true;
+
+        if (characterRole == null)
+        {
+            Debug.LogError("AI INITIALIZATION FAILED | CharacterRole is missing.", this);
+            valid = false;
+        }
+
+        if (characterMotor == null)
+        {
+            Debug.LogError("AI INITIALIZATION FAILED | CharacterMotor is missing.", this);
+            valid = false;
+        }
+
+        if (characterStamina == null)
+        {
+            Debug.LogError("AI INITIALIZATION FAILED | CharacterStamina is missing.", this);
+            valid = false;
+        }
+
+        if (actionRuntime == null)
+        {
+            Debug.LogError("AI INITIALIZATION FAILED | CharacterActionRuntime is missing.", this);
+            valid = false;
+        }
+
+        if (actionController == null)
+        {
+            Debug.LogError("AI INITIALIZATION FAILED | CharacterActionController is missing.", this);
+            valid = false;
+        }
+
+        if (perception == null)
+        {
+            Debug.LogError("AI INITIALIZATION FAILED | AIPerception is missing.", this);
+            valid = false;
+        }
+
+        if (tagDetector == null)
+        {
+            // Chaser can still navigate, but cannot perform its tag action.
+            Debug.LogWarning("AI INITIALIZATION WARNING | CharacterTagDetector is missing. Chaser tagging will be unavailable.", this);
+        }
+
+        return valid;
     }
 
 
@@ -171,10 +239,9 @@ public class AIController : MonoBehaviour
             actionRuntime,
             characterRole,
 
-            opponentTransform,
-            opponentMotor,
-
             perception.OpponentVisible,
+            perception.OpponentPosition,
+            perception.OpponentVelocity,
             perception.LastKnownOpponentPosition,
             perception.LastKnownOpponentVelocity,
             perception.TimeSinceOpponentSeen
@@ -183,47 +250,70 @@ public class AIController : MonoBehaviour
 
 
     // =========================================================
-    // AI
+    // OPPONENT
     // =========================================================
+
     public void SetOpponent(
-    Transform opponent,
-    CharacterMotor opponentCharacterMotor)
+        Transform opponent,
+        CharacterMotor opponentCharacterMotor)
     {
         opponentTransform = opponent;
         opponentMotor = opponentCharacterMotor;
 
+        if (opponentTransform != null && opponentMotor == null)
+            opponentMotor = opponentTransform.GetComponent<CharacterMotor>();
+
         if (perception != null)
         {
             perception.SetOpponent(
-                opponent,
-                opponentCharacterMotor
+                opponentTransform,
+                opponentMotor
             );
         }
     }
 
+
+    // =========================================================
+    // AI
+    // =========================================================
+
     private void UpdateAI()
     {
-        if (characterRole == null)
-            return;
-
         switch (characterRole.CurrentRole)
         {
             case CharacterRoleType.Chaser:
+                chaserController.Update(context, actionController);
 
-                chaserController.Update(
-                    context,
-                    actionController
-                );
+                if (chaserController.CanDivertForToken(context))
+                {
+                    tokenEvaluator?.Update(
+                        context,
+                        actionController,
+                        buffNerfManager,
+                        characterBuffNerf);
+                }
+                else
+                {
+                    tokenEvaluator?.CancelPursuit();
+                }
 
                 break;
 
-
             case CharacterRoleType.Evader:
+                evaderController.Update(context, actionController);
 
-                evaderController.Update(
-                    context,
-                    actionController
-                );
+                if (evaderController.CanDivertForToken)
+                {
+                    tokenEvaluator?.Update(
+                        context,
+                        actionController,
+                        buffNerfManager,
+                        characterBuffNerf);
+                }
+                else
+                {
+                    tokenEvaluator?.CancelPursuit();
+                }
 
                 break;
         }
@@ -237,9 +327,18 @@ public class AIController : MonoBehaviour
         if (evaderController != null)
             evaderController.ResetForNewRound();
 
+        if (perception != null)
+            perception.ResetForNewRound();
+
+        if (tokenEvaluator != null)
+            tokenEvaluator.ResetForNewRound();
+
+        if (context != null)
+            context.ResetForNewRound();
+
         if (actionController != null)
             actionController.SetMovementIntent(default);
 
-        Debug.Log("AI CONTROLLER RESET | New round");
+        Debug.Log("AI CONTROLLER RESET | New round", this);
     }
 }
