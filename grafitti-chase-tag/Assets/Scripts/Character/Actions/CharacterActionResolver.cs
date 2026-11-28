@@ -101,7 +101,16 @@ public class CharacterActionResolver : MonoBehaviour
                 stateController.CurrentState ==
                     CharacterState.Falling);
 
-            if (!airborneWallRebound)
+            // Landing is a brief grounded recovery state. Allow Slide to
+            // take priority immediately instead of rejecting the input
+            // until the state controller switches back to Locomotion.
+            bool slideDuringLanding =
+                actionData.actionType ==
+                    CharacterActionType.Slide &&
+                stateController.CurrentState ==
+                    CharacterState.Landing;
+
+            if (!airborneWallRebound && !slideDuringLanding)
                 return false;
         }
 

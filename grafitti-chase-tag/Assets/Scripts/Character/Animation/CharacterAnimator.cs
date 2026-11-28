@@ -45,6 +45,41 @@ public class CharacterAnimator : MonoBehaviour
     private int upperBodyLayerIndex = -1;
     private bool isTaggedReactionActive;
 
+    public bool IsLandingAnimationActive
+    {
+        get
+        {
+            if (animator == null)
+                return false;
+
+            AnimatorStateInfo currentState =
+                animator.GetCurrentAnimatorStateInfo(0);
+
+            if (IsLandingState(currentState))
+                return true;
+
+            if (animator.IsInTransition(0))
+            {
+                AnimatorStateInfo nextState =
+                    animator.GetNextAnimatorStateInfo(0);
+
+                if (IsLandingState(nextState))
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
+    private static bool IsLandingState(
+        AnimatorStateInfo stateInfo)
+    {
+        return stateInfo.IsName("F|Jump_Land") ||
+            stateInfo.IsName("M|Jump_Land") ||
+            stateInfo.IsName("Base Layer.F|Jump_Land") ||
+            stateInfo.IsName("Base Layer.M|Jump_Land");
+    }
+
     private void Awake()
     {
         if (characterMotor == null)

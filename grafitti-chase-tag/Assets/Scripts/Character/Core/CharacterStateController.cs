@@ -5,6 +5,7 @@ public class CharacterStateController : MonoBehaviour
     [Header("References")]
     [SerializeField] private CharacterMotor characterMotor;
     [SerializeField] private CharacterActionRuntime actionRuntime;
+    [SerializeField] private CharacterAnimator characterAnimator;
 
     public CharacterState CurrentState { get; private set; }
 
@@ -20,6 +21,12 @@ public class CharacterStateController : MonoBehaviour
         if (actionRuntime == null)
         {
             actionRuntime = GetComponent<CharacterActionRuntime>();
+        }
+
+        if (characterAnimator == null)
+        {
+            characterAnimator =
+                GetComponentInChildren<CharacterAnimator>();
         }
 
         CurrentState =
@@ -62,8 +69,15 @@ public class CharacterStateController : MonoBehaviour
                 break;
 
             case CharacterState.Landing:
-                if (characterMotor.IsGrounded)
+                bool landingAnimationActive =
+                    characterAnimator != null &&
+                    characterAnimator.IsLandingAnimationActive;
+
+                if (characterMotor.IsGrounded &&
+                    !landingAnimationActive)
+                {
                     SetState(CharacterState.Locomotion);
+                }
                 break;
         }
     }

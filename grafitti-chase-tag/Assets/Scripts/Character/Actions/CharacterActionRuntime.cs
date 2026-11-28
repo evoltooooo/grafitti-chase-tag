@@ -185,17 +185,24 @@ public class CharacterActionRuntime : MonoBehaviour
             return;
 
         // Handle leftover upward velocity only when Climb finishes.
-        if (CurrentParkourActionType == ParkourActionType.Climb)
+        bool justCompletedClimb =
+            CurrentParkourActionType == ParkourActionType.Climb;
+
+        CharacterMotor motor = null;
+
+        if (justCompletedClimb)
         {
-            CharacterMotor motor = GetComponent<CharacterMotor>();
+            motor = GetComponent<CharacterMotor>();
 
             if (motor != null)
-            {
                 motor.CompleteClimbMotion();
-            }
         }
 
         ResetRuntime();
+
+        // Recover after Climb once the action runtime has ended.
+        if (justCompletedClimb && motor != null)
+            motor.RecoverAfterActionLanding();
 
         ActionCompleted?.Invoke();
     }

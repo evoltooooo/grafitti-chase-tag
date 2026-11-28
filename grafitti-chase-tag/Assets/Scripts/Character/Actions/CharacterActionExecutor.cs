@@ -177,6 +177,30 @@ public class CharacterActionExecutor : MonoBehaviour
         if (!characterMotor.IsSprinting)
             return false;
 
+        // Do not start Slide while the landing animation is still active.
+        // CharacterStateController can already report Locomotion while
+        // the Animator is still blending out of Jump_Land.
+        Animator characterAnimator =
+            characterMotor.GetComponentInChildren<Animator>();
+
+        if (characterAnimator != null)
+        {
+            AnimatorStateInfo currentState =
+                characterAnimator.GetCurrentAnimatorStateInfo(0);
+
+            if (IsLandingAnimation(currentState))
+                return false;
+
+            if (characterAnimator.IsInTransition(0))
+            {
+                AnimatorStateInfo nextState =
+                    characterAnimator.GetNextAnimatorStateInfo(0);
+
+                if (IsLandingAnimation(nextState))
+                    return false;
+            }
+        }
+
         if (stateController.IsBusy)
         {
             return false;
@@ -201,6 +225,14 @@ public class CharacterActionExecutor : MonoBehaviour
         SetActionState(actionData);
 
         return true;
+    }
+
+    private bool IsLandingAnimation(
+        AnimatorStateInfo stateInfo)
+    {
+        // Player and AI use different rig prefixes in their Animator states.
+        return stateInfo.IsName("F|Jump_Land") ||
+            stateInfo.IsName("M|Jump_Land");
     }
 
     private bool CanPerformTag()
