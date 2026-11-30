@@ -83,6 +83,9 @@ public class PauseManager : MonoBehaviour
         GameplayInputLock.SetLocked(true);
         Time.timeScale = 0f;
 
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PauseAllSFX();
+
         GamePaused?.Invoke();
     }
 
@@ -94,6 +97,10 @@ public class PauseManager : MonoBehaviour
         pauseInputLocked = true;
 
         Time.timeScale = 1f;
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.ResumeAllSFX();
+
         GameplayInputLock.SetLocked(false);
 
         IsPaused = false;
@@ -114,6 +121,9 @@ public class PauseManager : MonoBehaviour
         if (IsPaused)
         {
             Time.timeScale = 1f;
+
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.ResumeAllSFX();
             GameplayInputLock.SetLocked(false);
             IsPaused = false;
         }

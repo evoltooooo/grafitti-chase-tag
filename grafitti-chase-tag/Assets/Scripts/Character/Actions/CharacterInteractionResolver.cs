@@ -20,6 +20,14 @@ public class CharacterInteractionResolver : MonoBehaviour
 
     private void Update()
     {
+        // Time.deltaTime stops during pause. Clear any pending interaction
+        // instead of allowing it to execute after gameplay resumes.
+        if (GameplayInputLock.IsLocked)
+        {
+            interactionBufferTimer = 0f;
+            return;
+        }
+
         if (interactionBufferTimer <= 0f)
             return;
 
@@ -30,6 +38,9 @@ public class CharacterInteractionResolver : MonoBehaviour
 
     public void TryResolveInteraction()
     {
+        if (GameplayInputLock.IsLocked)
+            return;
+
         interactionBufferTimer = interactionBufferTime;
 
         ResolveBufferedInteraction();
@@ -37,6 +48,12 @@ public class CharacterInteractionResolver : MonoBehaviour
 
     private void ResolveBufferedInteraction()
     {
+        if (GameplayInputLock.IsLocked)
+        {
+            interactionBufferTimer = 0f;
+            return;
+        }
+
         if (!ValidateReferences())
             return;
         

@@ -26,6 +26,7 @@ public class CharacterMovementSFX : MonoBehaviour
     [SerializeField] private float volumeFadeSpeed = 4f;
 
     private float targetVolume;
+    private bool isRegisteredWithAudioManager;
 
     private void Awake()
     {
@@ -42,15 +43,40 @@ public class CharacterMovementSFX : MonoBehaviour
         movementAudioSource.loop = true;
         movementAudioSource.spatialBlend = 0f;
         movementAudioSource.volume = 0f;
+
+        TryRegisterSFXSource();
     }
 
     private void Update()
     {
+        // AudioManager may be initialized after this component due to scene
+        // execution order, so retry registration until it becomes available.
+        TryRegisterSFXSource();
         UpdateMovementSFX();
+    }
+
+    private void TryRegisterSFXSource()
+    {
+        if (isRegisteredWithAudioManager ||
+            movementAudioSource == null ||
+            AudioManager.Instance == null)
+        {
+            return;
+        }
+
+        AudioManager.Instance.RegisterSFXSource(movementAudioSource);
+        isRegisteredWithAudioManager = true;
     }
 
     private void UpdateMovementSFX()
     {
+        // Do not restart a paused loop from Update while the game is paused.
+        if (AudioManager.Instance != null &&
+            AudioManager.Instance.IsSFXPaused)
+        {
+            return;
+        }
+
         if (characterMotor == null ||
             movementAudioSource == null)
         {
@@ -135,6 +161,15 @@ public class CharacterMovementSFX : MonoBehaviour
 
     private void OnDisable()
     {
+        if (isRegisteredWithAudioManager &&
+            AudioManager.Instance != null &&
+            movementAudioSource != null)
+        {
+            AudioManager.Instance.UnregisterSFXSource(movementAudioSource);
+        }
+
+        isRegisteredWithAudioManager = false;
+
         if (movementAudioSource != null)
         {
             movementAudioSource.Stop();

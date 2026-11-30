@@ -60,6 +60,16 @@ public class AudioManager : MonoBehaviour
     private readonly List<AudioSource> voicePool = new List<AudioSource>();
     private readonly List<float> voiceStartTimes = new List<float>();
 
+    // Character-owned SFX sources (for example, looping footsteps).
+    private readonly HashSet<AudioSource> registeredSFXSources =
+        new HashSet<AudioSource>();
+
+    // Only sources that were playing when Pause was activated are resumed.
+    private readonly HashSet<AudioSource> pausedSFXSources =
+        new HashSet<AudioSource>();
+
+    public bool IsSFXPaused { get; private set; }
+
     private void Awake()
     {
         // Singleton protection.
@@ -131,7 +141,7 @@ public class AudioManager : MonoBehaviour
         float volumeMultiplier,
         float startTimeSeconds)
     {
-        if (clip == null || sfxSource == null)
+        if (IsSFXPaused || clip == null || sfxSource == null)
             return;
 
         startTimeSeconds = Mathf.Clamp(
@@ -182,16 +192,23 @@ public class AudioManager : MonoBehaviour
         // Prefer an AudioSource that is currently idle.
         for (int i = 0; i < voicePool.Count; i++)
         {
-            if (!voicePool[i].isPlaying)
+            if (!voicePool[i].isPlaying &&
+                !pausedSFXSources.Contains(voicePool[i]))
+            {
                 return voicePool[i];
+            }
         }
 
-        // If every source is busy, reuse the oldest voice.
-        int oldestVoiceIndex = 0;
-        float oldestStartTime = voiceStartTimes[0];
+        // If every source is busy or paused, do not overwrite a paused
+        // voice because its playback position must be preserved.
+        int oldestVoiceIndex = -1;
+        float oldestStartTime = float.MaxValue;
 
-        for (int i = 1; i < voicePool.Count; i++)
+        for (int i = 0; i < voicePool.Count; i++)
         {
+            if (pausedSFXSources.Contains(voicePool[i]))
+                continue;
+
             if (voiceStartTimes[i] < oldestStartTime)
             {
                 oldestStartTime = voiceStartTimes[i];
@@ -199,11 +216,16 @@ public class AudioManager : MonoBehaviour
             }
         }
 
-        return voicePool[oldestVoiceIndex];
+        return oldestVoiceIndex >= 0
+            ? voicePool[oldestVoiceIndex]
+            : null;
     }
 
     public void PlaySFX(AudioClip clip, float volumeMultiplier)
     {
+        if (IsSFXPaused)
+            return;
+
         if (clip == null)
         {
             Debug.LogWarning(
@@ -289,6 +311,84 @@ public class AudioManager : MonoBehaviour
     public void PlayTokenSpawn()
     {
         PlayConfiguredSFX(tokenSpawnSFX);
+    }
+
+
+    /// <summary>
+    /// Registers an AudioSource that plays gameplay SFX outside the pooled
+    /// AudioManager voices (for example, character locomotion loops).
+    /// </summary>
+    public void RegisterSFXSource(AudioSource source)
+    {
+        if (source == null)
+            return;
+
+        registeredSFXSources.Add(source);
+
+        // A source registered while paused must not continue gameplay audio.
+        if (IsSFXPaused && source.isPlaying)
+        {
+            source.Pause();
+            pausedSFXSources.Add(source);
+        }
+    }
+
+    public void UnregisterSFXSource(AudioSource source)
+    {
+        if (source == null)
+            return;
+
+        registeredSFXSources.Remove(source);
+        pausedSFXSources.Remove(source);
+    }
+
+    /// <summary>
+    /// Pauses every currently playing SFX source while leaving BGM alone.
+    /// Playback positions are preserved by AudioSource.Pause().
+    /// </summary>
+    public void PauseAllSFX()
+    {
+        if (IsSFXPaused)
+            return;
+
+        IsSFXPaused = true;
+        pausedSFXSources.Clear();
+
+        PauseSFXSource(sfxSource);
+
+        for (int i = 0; i < voicePool.Count; i++)
+            PauseSFXSource(voicePool[i]);
+
+        foreach (AudioSource source in registeredSFXSources)
+            PauseSFXSource(source);
+    }
+
+    /// <summary>
+    /// Resumes only the SFX sources that were playing when the game paused.
+    /// </summary>
+    public void ResumeAllSFX()
+    {
+        if (!IsSFXPaused)
+            return;
+
+        IsSFXPaused = false;
+
+        foreach (AudioSource source in pausedSFXSources)
+        {
+            if (source != null)
+                source.UnPause();
+        }
+
+        pausedSFXSources.Clear();
+    }
+
+    private void PauseSFXSource(AudioSource source)
+    {
+        if (source == null || !source.isPlaying)
+            return;
+
+        source.Pause();
+        pausedSFXSources.Add(source);
     }
 
     public void SetSFXVolume(float volume)

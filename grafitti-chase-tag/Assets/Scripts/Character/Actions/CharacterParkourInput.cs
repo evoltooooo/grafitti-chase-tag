@@ -78,6 +78,11 @@ public class CharacterParkourInput : MonoBehaviour
     {
         if (context.started)
         {
+            // UI interactions during pause must not enter the gameplay
+            // interaction buffer (Vault / Pole Spin / Slide / Climb).
+            if (GameplayInputLock.IsLocked)
+                return;
+
             if (actionController != null)
             {
                 actionController.SetInteractionHeld(true);
@@ -86,26 +91,28 @@ public class CharacterParkourInput : MonoBehaviour
         }
         else if (context.canceled)
         {
+            // Always release a hold-controlled action, even if gameplay
+            // became locked after the interaction originally started.
             if (actionController != null)
-            {
                 actionController.SetInteractionHeld(false);
-            }
         }
     }
 
     private void OnJump(InputAction.CallbackContext context)
     {
+        if (GameplayInputLock.IsLocked)
+            return;
+
         if (actionController != null)
-        {
             actionController.RequestJumpInput();
-        }
     }
 
     private void OnTag(InputAction.CallbackContext context)
     {
+        if (GameplayInputLock.IsLocked)
+            return;
+
         if (actionController != null)
-        {
             actionController.RequestTagInput();
-        }
     }
 }
