@@ -19,6 +19,9 @@ public class RoundManager : MonoBehaviour
         Random
     }
 
+    [Header("Debug Scene (Optional)")]
+    [SerializeField] private DebugSceneSettings debugSceneSettings;
+
     [Header("Character Executors")]
     [SerializeField] private CharacterActionExecutor playerActionExecutor;
     [SerializeField] private CharacterActionExecutor aiActionExecutor;
@@ -89,6 +92,7 @@ public class RoundManager : MonoBehaviour
     public event Action<float> CountdownUpdated;
 
     public bool IsRoundActive => CurrentState == RoundState.Active;
+    public bool IsInitialized => isInitialized;
     public float IntermissionDuration => intermissionDuration;
 
     private CharacterAnimator playerCharacterAnimator;
@@ -270,7 +274,9 @@ public class RoundManager : MonoBehaviour
 
         hasStartedAfterIntro = true;
 
-        GameRecordsManager.StartNewSession();
+        // Debug sessions should not reset or overwrite player records by default.
+        if (debugSceneSettings == null || debugSceneSettings.RecordDebugSession)
+            GameRecordsManager.StartNewSession();
 
         BeginRound();
     }
@@ -403,6 +409,9 @@ public class RoundManager : MonoBehaviour
 
         CurrentState = RoundState.Active;
 
+        // The role-shuffle overlay normally releases this lock. Keep this
+        // release here as well so skipped presentation still enables input.
+        GameplayInputLock.SetLocked(false);
 
         CountdownUpdated?.Invoke(0f);
         RoundStarted?.Invoke(CurrentRound, TimeRemaining);
@@ -439,8 +448,13 @@ public class RoundManager : MonoBehaviour
         TimeRemaining = roundDuration;
         TimerUpdated?.Invoke(TimeRemaining);
 
-        // Show the role shuffle before starting the countdown.
-        if (roleShuffleController != null)
+        // Debug mode can bypass the role presentation without removing
+        // the role assignment or character initialization systems.
+        bool skipRoleShuffle =
+            debugSceneSettings != null &&
+            debugSceneSettings.SkipRoleShuffle;
+
+        if (!skipRoleShuffle && roleShuffleController != null)
         {
             CurrentState = RoundState.RoleShuffle;
 
@@ -450,10 +464,13 @@ public class RoundManager : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning(
-                "ROUND MANAGER | RoleShuffleController is missing. " +
-                "Starting countdown without the role shuffle.",
-                this);
+            if (!skipRoleShuffle && roleShuffleController == null)
+            {
+                Debug.LogWarning(
+                    "ROUND MANAGER | RoleShuffleController is missing. " +
+                    "Starting countdown without the role shuffle.",
+                    this);
+            }
 
             BeginCountdown();
         }
@@ -499,16 +516,33 @@ public class RoundManager : MonoBehaviour
 
         CurrentState = RoundState.Countdown;
 
+        bool skipCountdown =
+            debugSceneSettings != null &&
+            debugSceneSettings.SkipCountdown;
+
+        if (skipCountdown)
+        {
+            countdownTimer = 0f;
+            CountdownUpdated?.Invoke(0f);
+            ActivateRound();
+            return;
+        }
+
         // Play the initial countdown sound (usually 3).
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayCountdownTick();
-
 
         CountdownUpdated?.Invoke(countdownTimer);
     }
 
     private void UpdateRoundTimer()
     {
+        if (debugSceneSettings != null &&
+            debugSceneSettings.DisableRoundTimerAndEndConditions)
+        {
+            return;
+        }
+
         roundElapsedTime += Time.deltaTime;
 
         TimeRemaining = Mathf.Max(
@@ -602,12 +636,26 @@ public class RoundManager : MonoBehaviour
             return false;
         }
 
+        // In movement/AI lab testing, successful tags may still trigger
+        // their visual feedback without ending or interrupting the test.
+        if (debugSceneSettings != null &&
+            debugSceneSettings.DisableRoundTimerAndEndConditions)
+        {
+            return true;
+        }
+
         EndRound(CharacterRoleType.Chaser);
         return true;
     }
 
     private void EndRound(CharacterRoleType winningRole)
     {
+        if (debugSceneSettings != null &&
+            debugSceneSettings.DisableRoundTimerAndEndConditions)
+        {
+            return;
+        }
+
         // Prevent multiple scoring events for the same round.
         if (CurrentState != RoundState.Active)
             return;

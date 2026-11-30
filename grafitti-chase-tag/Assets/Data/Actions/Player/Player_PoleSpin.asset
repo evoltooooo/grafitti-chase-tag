@@ -90,7 +90,7 @@ MonoBehaviour:
     minBounceSpeed: 4
     verticalLaunchSpeed: 5
   poleSpinSettings:
-    staminaPerRevolution: 0
+    staminaPerRevolution: 20
     angularSpeed: 10
     rotationSpeed: 5
   useTargetMatching: 1

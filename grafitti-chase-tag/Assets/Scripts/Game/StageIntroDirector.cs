@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Playables;
@@ -9,6 +10,9 @@ public class StageIntroDirector : MonoBehaviour
 
     [Header("Round Manager")]
     [SerializeField] private RoundManager roundManager;
+
+    [Header("Debug Scene (Optional)")]
+    [SerializeField] private DebugSceneSettings debugSceneSettings;
 
     [Header("Gameplay UI")]
     [SerializeField] private GameObject gameplayHUDRoot;
@@ -80,6 +84,15 @@ public class StageIntroDirector : MonoBehaviour
 
     private void Start()
     {
+        if (debugSceneSettings != null &&
+            debugSceneSettings.SkipStageIntro)
+        {
+            // Wait until GameplayCharacterSpawner has initialized both
+            // characters and RoundManager before bypassing the intro.
+            StartCoroutine(SkipIntroAfterCharacterInitialization());
+            return;
+        }
+
         if (playableDirector.playableAsset == null)
         {
             Debug.LogError(
@@ -91,6 +104,15 @@ public class StageIntroDirector : MonoBehaviour
         }
 
         StartIntro();
+    }
+
+    private IEnumerator SkipIntroAfterCharacterInitialization()
+    {
+        yield return new WaitUntil(() =>
+            roundManager != null && roundManager.IsInitialized
+        );
+
+        CompleteIntro();
     }
 
     private void StartIntro()
@@ -187,9 +209,13 @@ public class StageIntroDirector : MonoBehaviour
             skipHintText.gameObject.SetActive(false);
         }
 
-        // 5. Continue gameplay initialization.
-        // HUD restoration is handled by RoleShuffleController.
+        // 5. Restore the gameplay HUD. The role-shuffle controller may
+        // hide it again during its presentation; when shuffle is skipped,
+        // the HUD must still become visible.
+        if (gameplayHUDRoot != null)
+            gameplayHUDRoot.SetActive(true);
 
+        // Continue gameplay initialization after character spawning.
         roundManager.StartGameAfterIntro();
 
     }

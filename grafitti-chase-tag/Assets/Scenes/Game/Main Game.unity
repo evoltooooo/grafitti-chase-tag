@@ -1900,7 +1900,7 @@ MonoBehaviour:
   roundDuration: 120
   intermissionDuration: 3
   pointsPerRound: 1
-  winsRequired: 1
+  winsRequired: 5
   maximumRounds: 5
   roundResultDuration: 6
   sceneNavigation: {fileID: 1854618609}
