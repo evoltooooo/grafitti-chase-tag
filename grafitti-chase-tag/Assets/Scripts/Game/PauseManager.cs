@@ -12,6 +12,7 @@ public class PauseManager : MonoBehaviour
     public bool IsPaused { get; private set; }
 
     private bool pauseInputLocked;
+    private bool debugPauseEnabled = true;
 
     public event Action GamePaused;
     public event Action GameResumed;
@@ -27,8 +28,25 @@ public class PauseManager : MonoBehaviour
             inputManager.PausePressed += TogglePause;
     }
 
+    /// <summary>
+    /// Allows DebugSceneSettings to disable pause input
+    /// without disabling PauseManager or its event subscriptions.
+    /// </summary>
+    public void SetDebugPauseEnabled(bool isEnabled)
+    {
+        debugPauseEnabled = isEnabled;
+
+        // If the game is currently paused, resume it when
+        // the Debug setting disables the pause system.
+        if (!debugPauseEnabled && IsPaused)
+            ResumeGame();
+    }
+
     private void TogglePause()
     {
+        if (!debugPauseEnabled)
+            return;
+
         if (pauseInputLocked)
             return;
 
@@ -66,7 +84,6 @@ public class PauseManager : MonoBehaviour
         Time.timeScale = 0f;
 
         GamePaused?.Invoke();
-
     }
 
     public void ResumeGame()
@@ -82,7 +99,6 @@ public class PauseManager : MonoBehaviour
         IsPaused = false;
 
         GameResumed?.Invoke();
-
     }
 
     public void SetPauseInputLocked(bool locked)

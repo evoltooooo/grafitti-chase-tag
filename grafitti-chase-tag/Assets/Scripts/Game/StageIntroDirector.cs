@@ -213,7 +213,13 @@ public class StageIntroDirector : MonoBehaviour
         // hide it again during its presentation; when shuffle is skipped,
         // the HUD must still become visible.
         if (gameplayHUDRoot != null)
-            gameplayHUDRoot.SetActive(true);
+        {
+            bool shouldShowHUD =
+                debugSceneSettings == null ||
+                debugSceneSettings.EnableGameplayHUD;
+
+            gameplayHUDRoot.SetActive(shouldShowHUD);
+        }
 
         // Continue gameplay initialization after character spawning.
         roundManager.StartGameAfterIntro();
