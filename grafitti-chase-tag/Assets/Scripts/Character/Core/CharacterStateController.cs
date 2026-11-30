@@ -100,8 +100,17 @@ public class CharacterStateController : MonoBehaviour
 
     private void OnActionCompleted()
     {
-        if (CurrentState == CharacterState.Locomotion)
+        // Action completion must not override the character's natural
+        // airborne/landing lifecycle. Jumping, Falling, and Landing are
+        // movement states managed by UpdateMovementState(), not temporary
+        // action states that should be reset by ActionCompleted.
+        if (CurrentState == CharacterState.Locomotion ||
+            CurrentState == CharacterState.Jumping ||
+            CurrentState == CharacterState.Falling ||
+            CurrentState == CharacterState.Landing)
+        {
             return;
+        }
 
         SetState(CharacterState.Locomotion);
     }

@@ -12,18 +12,18 @@ public class VaultDetector : MonoBehaviour
     }
 
     // Existing player behavior remains based on the current character facing.
-    public bool TryDetect(ParkourActionData actionData, LayerMask parkourLayers, out ParkourTarget target)
+    public bool TryDetect(ParkourActionData actionData, LayerMask vaultObstacleLayers, out ParkourTarget target)
     {
         Vector3 forward = environmentDetector != null
             ? environmentDetector.GetHorizontalForward()
             : transform.forward;
-        return TryDetect(actionData, parkourLayers, forward, out target);
+        return TryDetect(actionData, vaultObstacleLayers, forward, out target);
     }
 
     // AI can query a route direction before rotating the character toward it.
     public bool TryDetect(
         ParkourActionData actionData,
-        LayerMask parkourLayers,
+        LayerMask vaultObstacleLayers,
         Vector3 requestedForward,
         out ParkourTarget target)
     {
@@ -40,7 +40,7 @@ public class VaultDetector : MonoBehaviour
         Vector3 origin = transform.position + Vector3.up * 0.5f;
         if (!environmentDetector.TryDetectObstacle(
                 origin, actionData.detectionRadius, forward,
-                actionData.maxTriggerDistance, parkourLayers,
+                actionData.maxTriggerDistance, vaultObstacleLayers,
                 out RaycastHit obstacleHit))
             return false;
 
@@ -52,7 +52,7 @@ public class VaultDetector : MonoBehaviour
         if (!environmentDetector.TryDetectTopSurface(
                 topProbe, actionData.maxObstacleHeight,
                 actionData.maxObstacleHeight + 1f,
-                parkourLayers, out RaycastHit topHit))
+                vaultObstacleLayers, out RaycastHit topHit))
             return false;
 
         float obstacleHeight = topHit.point.y - transform.position.y;

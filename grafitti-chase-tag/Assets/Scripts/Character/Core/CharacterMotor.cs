@@ -883,6 +883,21 @@ public class CharacterMotor : MonoBehaviour
         slideExitStarted = false;
         slideExitAnimationCompleted = false;
 
+        // Start the existing Slide_Start state explicitly. The action can
+        // begin immediately after another action has completed, while the
+        // Animator may still be blending out of that previous state. Relying
+        // only on the ActionType parameter can leave Slide movement active
+        // without ever entering its Start animation.
+        if (animator != null)
+        {
+            animator.CrossFadeInFixedTime(
+                SlideStartState,
+                0.08f,
+                0,
+                0f
+            );
+        }
+
         return true;
     }
     

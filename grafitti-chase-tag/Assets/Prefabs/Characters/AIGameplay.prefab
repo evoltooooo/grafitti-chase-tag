@@ -666,6 +666,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterStateController
   characterMotor: {fileID: 8134855246977039806}
   actionRuntime: {fileID: 7384677459750694408}
+  characterAnimator: {fileID: 0}
 --- !u!114 &3718051943961381706
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -714,7 +715,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ParkourDetector
   parkourLayers:
     serializedVersion: 2
-    m_Bits: 2176
+    m_Bits: 34944
+  vaultObstacleLayers:
+    serializedVersion: 2
+    m_Bits: 32768
   vaultDetector: {fileID: 1713482886334912816}
   climbDetector: {fileID: 4671721277169797786}
   ticTacDetector: {fileID: 4911060703871925149}

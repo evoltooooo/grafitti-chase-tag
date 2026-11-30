@@ -212,6 +212,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 8192
   slideColliderHeight: 1
+  postActionGroundRecoveryDistance: 0.75
+  postActionGroundRecoveryTolerance: 0.02
+  postActionGroundClearance: 0.015
 --- !u!114 &1293920864455279052
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -273,6 +276,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterStateController
   characterMotor: {fileID: 8799650708147832603}
   actionRuntime: {fileID: 8145211139641985323}
+  characterAnimator: {fileID: 0}
 --- !u!114 &6275290510642963537
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -321,7 +325,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ParkourDetector
   parkourLayers:
     serializedVersion: 2
-    m_Bits: 2176
+    m_Bits: 34944
+  vaultObstacleLayers:
+    serializedVersion: 2
+    m_Bits: 32768
   vaultDetector: {fileID: 8827450343127468231}
   climbDetector: {fileID: 2002594735064934488}
   ticTacDetector: {fileID: 6185333955072300920}

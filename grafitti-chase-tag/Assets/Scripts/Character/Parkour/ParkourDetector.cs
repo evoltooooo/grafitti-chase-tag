@@ -4,6 +4,7 @@ public class ParkourDetector : MonoBehaviour
 {
     [Header("Detection")]
     [SerializeField] private LayerMask parkourLayers;
+    [SerializeField] private LayerMask vaultObstacleLayers;
     [SerializeField] private VaultDetector vaultDetector;
     [SerializeField] private ClimbDetector climbDetector;
     [SerializeField] private TicTacDetector ticTacDetector;
@@ -58,8 +59,8 @@ public class ParkourDetector : MonoBehaviour
         {
             case ParkourActionType.Vault:
                 if (requestedForward.sqrMagnitude > 0.001f)
-                    return vaultDetector.TryDetect(actionData, parkourLayers, requestedForward, out target);
-                return vaultDetector.TryDetect(actionData, parkourLayers, out target);
+                    return vaultDetector.TryDetect(actionData, vaultObstacleLayers, requestedForward, out target);
+                return vaultDetector.TryDetect(actionData, vaultObstacleLayers, out target);
             case ParkourActionType.Climb:
                 return climbDetector.TryDetect(actionData, out target);
             case ParkourActionType.TicTac:
