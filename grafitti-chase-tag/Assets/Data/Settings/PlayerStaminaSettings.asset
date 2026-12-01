@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: PlayerStaminaSettings
   m_EditorClassIdentifier: Assembly-CSharp::StaminaSettings
   maxStamina: 200
-  regenerationRatePercent: 0.1
+  regenerationRatePercent: 0.25
   regenerationDelay: 0.5

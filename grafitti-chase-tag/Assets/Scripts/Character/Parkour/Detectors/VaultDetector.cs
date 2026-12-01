@@ -37,11 +37,35 @@ public class VaultDetector : MonoBehaviour
             return false;
         forward.Normalize();
 
-        Vector3 origin = transform.position + Vector3.up * 0.5f;
+        Vector3 characterOrigin = transform.position + Vector3.up * 0.5f;
+
+        // Start the cast behind the character so an obstacle that is already
+        // very close (or slightly overlapping the original cast volume) is
+        // still detected. The extra cast distance compensates for this offset,
+        // preserving maxTriggerDistance as the range measured from the
+        // character rather than from the shifted cast origin.
+        float backwardOffset =
+            actionData.detectionRadius +
+            actionData.detectionCastBackOffset +
+            0.05f;
+
+        Vector3 castOrigin = characterOrigin - forward * backwardOffset;
+        float castDistance = actionData.maxTriggerDistance + backwardOffset;
+
         if (!environmentDetector.TryDetectObstacle(
-                origin, actionData.detectionRadius, forward,
-                actionData.maxTriggerDistance, vaultObstacleLayers,
+                castOrigin, actionData.detectionRadius, forward,
+                castDistance, vaultObstacleLayers,
                 out RaycastHit obstacleHit))
+            return false;
+
+        // Do not accept an obstacle that is entirely behind the character.
+        // A small negative tolerance allows a character already touching or
+        // slightly overlapping the front face to perform the Vault.
+        float obstacleContactDistance = Vector3.Dot(
+            obstacleHit.point - characterOrigin, forward);
+
+        if (obstacleContactDistance < -actionData.detectionRadius ||
+            obstacleContactDistance > actionData.maxTriggerDistance)
             return false;
 
         // Probe just inside the obstacle footprint so a ray starting on its
@@ -85,7 +109,7 @@ public class VaultDetector : MonoBehaviour
             obstacleHit.normal,
             Quaternion.LookRotation(forward, Vector3.up),
             obstacleHeight,
-            obstacleHit.distance);
+            Mathf.Max(0f, obstacleContactDistance));
         return true;
     }
 }

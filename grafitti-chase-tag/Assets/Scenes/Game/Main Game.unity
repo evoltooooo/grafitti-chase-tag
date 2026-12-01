@@ -2025,7 +2025,7 @@ MonoBehaviour:
   roundResultDuration: 6
   sceneNavigation: {fileID: 1854618609}
   roleShuffleController: {fileID: 865826467}
-  startingRole: 0
+  startingRole: 1
 --- !u!1 &214896949
 GameObject:
   m_ObjectHideFlags: 0
@@ -9067,8 +9067,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 3.5814033, y: 0.20135432, z: 0.14816624}
-  m_Center: {x: 0.12506938, y: -0.05201127, z: -0.19552818}
+  m_Size: {x: 3.5814033, y: 0.08426056, z: 0.09604341}
+  m_Center: {x: 0.12506938, y: -0.04584865, z: -0.18759084}
 --- !u!114 &1074869190
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15486,8 +15486,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 3.5814033, y: 0.20135432, z: 0.14816624}
-  m_Center: {x: 0.12506938, y: -0.05201127, z: -0.19552818}
+  m_Size: {x: 3.5814033, y: 0.08426056, z: 0.09604341}
+  m_Center: {x: 0.12506938, y: -0.04584865, z: -0.18759084}
 --- !u!114 &1970657808
 MonoBehaviour:
   m_ObjectHideFlags: 0

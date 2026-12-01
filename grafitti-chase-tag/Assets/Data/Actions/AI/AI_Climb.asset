@@ -95,7 +95,7 @@ MonoBehaviour:
     rotationSpeed: 10
   useTargetMatching: 1
   targetMatchPhases:
-  - animationStateName: Armature|ClimbUp_2m
+  - animationStateName: M|ClimbUp_2m
     matchStartTime: 0.01
     matchEndTime: 0.3
     matchBodyPart: 4

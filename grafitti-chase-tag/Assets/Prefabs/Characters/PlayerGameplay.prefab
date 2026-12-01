@@ -384,6 +384,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TicTacMotionController
   characterMotor: {fileID: 8799650708147832603}
   actionRuntime: {fileID: 8145211139641985323}
+  minimumIncomingSpeedForReflection: 0.1
 --- !u!114 &1475437580701699977
 MonoBehaviour:
   m_ObjectHideFlags: 0
