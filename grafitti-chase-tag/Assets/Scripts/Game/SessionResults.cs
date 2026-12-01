@@ -18,7 +18,7 @@ public static class SessionResults
         if (playerScore > aiScore)
             Winner = "PLAYER MENANG!";
         else if (aiScore > playerScore)
-            Winner = "AI MENANG!";
+            Winner = "LAWAN MENANG!";
         else
             Winner = "SERI!";
     }

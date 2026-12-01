@@ -2025,7 +2025,7 @@ MonoBehaviour:
   roundResultDuration: 6
   sceneNavigation: {fileID: 1854618609}
   roleShuffleController: {fileID: 865826467}
-  startingRole: 2
+  startingRole: 0
 --- !u!1 &214896949
 GameObject:
   m_ObjectHideFlags: 0
@@ -4182,7 +4182,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &563975175
 Transform:
   m_ObjectHideFlags: 0
@@ -15559,7 +15559,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: AI
+  m_text: Lawan
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 13f855ba2a261dd4185ac65f23900111, type: 2}
   m_sharedMaterial: {fileID: 7775258650644775114, guid: 13f855ba2a261dd4185ac65f23900111, type: 2}

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [CreateAssetMenu(
     fileName = "MovementSettings",
@@ -33,11 +34,15 @@ public class MovementSettings : ScriptableObject
     public float airControl = 0.5f;
 
     [Header("Stamina Costs")]
-    [Min(0f)]
-    public float sprintStaminaPerSecond = 5f;
+    [Tooltip("Fraction of Max Stamina consumed per second while sprinting. 0.05 = 5% per second.")]
+    [FormerlySerializedAs("sprintStaminaPerSecond")]
+    [Range(0f, 1f)]
+    public float sprintStaminaPercentPerSecond = 0.05f;
 
-    [Min(0f)]
-    public float jumpStaminaCost = 25f;
+    [Tooltip("Fraction of Max Stamina consumed by a jump. 0.25 = 25% per jump.")]
+    [FormerlySerializedAs("jumpStaminaCost")]
+    [Range(0f, 1f)]
+    public float jumpStaminaCostPercent = 0.25f;
 
     [Header("Wall Rebound")]
     [Min(0f)]

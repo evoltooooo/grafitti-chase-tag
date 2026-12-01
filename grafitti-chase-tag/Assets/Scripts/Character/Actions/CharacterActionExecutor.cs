@@ -329,9 +329,10 @@ public class CharacterActionExecutor : MonoBehaviour
         if (stamina == null)
             return false;
 
-        return stamina.TryConsume(
-            actionData.staminaCost
-        );
+        float staminaCost =
+            actionData.staminaCostPercent * stamina.MaxStamina;
+
+        return stamina.TryConsume(staminaCost);
     }
 
     private void SetActionState(CharacterActionData actionData)

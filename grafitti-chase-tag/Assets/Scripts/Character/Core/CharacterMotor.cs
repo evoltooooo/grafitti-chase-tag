@@ -119,7 +119,10 @@ public class CharacterMotor : MonoBehaviour
             : 0f;
     public bool IsGrounded => isGrounded;
     public bool IsJumping => isJumping;
-    public float JumpStaminaCost => settings != null ? settings.jumpStaminaCost : 0f;
+    public float JumpStaminaCost =>
+        settings != null && stamina != null
+            ? stamina.MaxStamina * settings.jumpStaminaCostPercent
+            : 0f;
 
 
     private void Awake()
@@ -451,7 +454,10 @@ public class CharacterMotor : MonoBehaviour
 
             LocomotionAnimationValue = 2f;
 
-            stamina.ConsumeOverTime(settings.sprintStaminaPerSecond);
+            stamina.ConsumeOverTime(
+                stamina.MaxStamina *
+                settings.sprintStaminaPercentPerSecond
+            );
         }
         else if (inputAmount > 0.01f)
         {

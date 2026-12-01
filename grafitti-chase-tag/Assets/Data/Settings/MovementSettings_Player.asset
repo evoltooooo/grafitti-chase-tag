@@ -23,8 +23,8 @@ MonoBehaviour:
   gravity: -20
   groundedVerticalVelocity: -2
   airControl: 0.5
-  sprintStaminaPerSecond: 5
-  jumpStaminaCost: 30
+  sprintStaminaPercentPerSecond: 0.05
+  jumpStaminaCostPercent: 0.25
   wallReboundMinSpeed: 7
   wallReboundSpeed: 3
   wallReboundCooldown: 0.2

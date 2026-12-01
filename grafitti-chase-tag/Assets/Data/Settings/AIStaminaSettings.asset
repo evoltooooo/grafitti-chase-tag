@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: AIStaminaSettings
   m_EditorClassIdentifier: Assembly-CSharp::StaminaSettings
   maxStamina: 200
-  regenerationRate: 20
+  regenerationRatePercent: 0.1
   regenerationDelay: 0.5

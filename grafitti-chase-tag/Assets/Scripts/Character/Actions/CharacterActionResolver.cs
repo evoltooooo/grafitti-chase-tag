@@ -116,7 +116,7 @@ public class CharacterActionResolver : MonoBehaviour
 
         if (stamina != null &&
             !stamina.CanConsume(
-                actionData.staminaCost))
+                actionData.staminaCostPercent * stamina.MaxStamina))
         {
             return false;
         }

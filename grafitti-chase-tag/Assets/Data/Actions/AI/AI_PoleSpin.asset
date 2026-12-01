@@ -19,7 +19,7 @@ MonoBehaviour:
   holdToExecute: 1
   duration: 1
   cooldown: 0
-  staminaCost: 0
+  staminaCostPercent: 0
   movementSpeed: 0
   movementSpeedCurve:
     serializedVersion: 2
@@ -90,7 +90,7 @@ MonoBehaviour:
     minBounceSpeed: 4
     verticalLaunchSpeed: 5
   poleSpinSettings:
-    staminaPerRevolution: 0
+    staminaPerRevolutionPercent: 0.5
     angularSpeed: 10
     rotationSpeed: 5
   useTargetMatching: 1

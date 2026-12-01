@@ -230,14 +230,15 @@ public class PoleSpinMotionController : MonoBehaviour
         float revolutions =
             angleDelta / (Mathf.PI * 2f);
 
-        float staminaCost =
-            revolutions *
-            actionRuntime.CurrentParkourActionData.PoleSpinSettings.staminaPerRevolution;
-
-        if (stamina != null &&
-            staminaCost > 0f)
+        if (stamina != null)
         {
-            if (!stamina.TryConsume(staminaCost))
+            float staminaCost =
+                revolutions *
+                actionRuntime.CurrentParkourActionData.PoleSpinSettings.staminaPerRevolutionPercent *
+                stamina.MaxStamina;
+
+            if (staminaCost > 0f &&
+                !stamina.TryConsume(staminaCost))
             {
                 actionRuntime.CompleteAction();
                 return;

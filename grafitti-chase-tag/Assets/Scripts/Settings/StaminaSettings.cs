@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [CreateAssetMenu(
     fileName = "StaminaSettings",
@@ -11,8 +12,10 @@ public class StaminaSettings : ScriptableObject
     public float maxStamina = 100f;
 
     [Header("Regeneration")]
-    [Min(0f)]
-    public float regenerationRate = 20f;
+    [Tooltip("Fraction of Max Stamina regenerated per second. 0.1 = 10% per second.")]
+    [FormerlySerializedAs("regenerationRate")]
+    [Range(0f, 1f)]
+    public float regenerationRatePercent = 0.1f;
 
     [Min(0f)]
     public float regenerationDelay = 0.5f;

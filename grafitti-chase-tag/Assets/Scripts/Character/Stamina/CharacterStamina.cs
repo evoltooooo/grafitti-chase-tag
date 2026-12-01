@@ -135,8 +135,12 @@ public class CharacterStamina : MonoBehaviour
                 BuffNerfEffectType.StaminaRegenMultiplier)
             : 1f;
 
+        float regenerationPerSecond =
+            settings.maxStamina *
+            settings.regenerationRatePercent;
+
         currentStamina +=
-            settings.regenerationRate *
+            regenerationPerSecond *
             regenerationMultiplier *
             Time.deltaTime;
 

@@ -19,7 +19,7 @@ MonoBehaviour:
   holdToExecute: 0
   duration: 0.8
   cooldown: 0
-  staminaCost: 20
+  staminaCostPercent: 0.1
   movementSpeed: 0
   movementSpeedCurve:
     serializedVersion: 2

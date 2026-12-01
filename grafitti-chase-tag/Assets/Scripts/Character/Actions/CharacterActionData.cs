@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public enum ActionMotionType
 {
@@ -38,9 +39,11 @@ public class CharacterActionData : ScriptableObject
     [Min(0f)]
     public float cooldown = 0f;
 
-    [Header("Stamina")]
+    [Header("Stamina Cost")]
+    [FormerlySerializedAs("staminaCost")]
     [Min(0f)]
-    public float staminaCost = 0f;
+    [Tooltip("Cost as a fraction of this character's Max Stamina. Example: 0.3 = 30% of Max Stamina.")]
+    public float staminaCostPercent = 0f;
 
     [Header("Action Movement")]
     [Min(0f)]
