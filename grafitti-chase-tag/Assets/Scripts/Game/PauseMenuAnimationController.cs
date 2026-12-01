@@ -22,15 +22,18 @@ public class PauseMenuAnimationController : MonoBehaviour
     [Header("Individual Button References")]
     [SerializeField] private CanvasGroup resumeButtonGroup;
     [SerializeField] private CanvasGroup settingsButtonGroup;
+    [SerializeField] private CanvasGroup guideButtonGroup;
     [SerializeField] private CanvasGroup exitButtonGroup;
 
     [SerializeField] private RectTransform resumeButtonTransform;
     [SerializeField] private RectTransform settingsButtonTransform;
+    [SerializeField] private RectTransform guideButtonTransform;
     [SerializeField] private RectTransform exitButtonTransform;
 
     [Header("Button Hover Components")]
     [SerializeField] private UIButtonHoverScale resumeButtonHover;
     [SerializeField] private UIButtonHoverScale settingsButtonHover;
+    [SerializeField] private UIButtonHoverScale guideButtonHover;
     [SerializeField] private UIButtonHoverScale exitButtonHover;
     [SerializeField] private UIButtonHoverScale yesButtonHover;
     [SerializeField] private UIButtonHoverScale noButtonHover;
@@ -95,6 +98,7 @@ public class PauseMenuAnimationController : MonoBehaviour
 
     private Vector3 resumeButtonOriginalScale;
     private Vector3 settingsButtonOriginalScale;
+    private Vector3 guideButtonOriginalScale;
     private Vector3 exitButtonOriginalScale;
 
     private Sequence pauseSequence;
@@ -123,6 +127,7 @@ public class PauseMenuAnimationController : MonoBehaviour
     {
         resumeButtonHover.ResetHoverImmediately();
         settingsButtonHover.ResetHoverImmediately();
+        guideButtonHover.ResetHoverImmediately();
         exitButtonHover.ResetHoverImmediately();
         yesButtonHover.ResetHoverImmediately();
         noButtonHover.ResetHoverImmediately();
@@ -181,6 +186,10 @@ public class PauseMenuAnimationController : MonoBehaviour
         valid &= Check(settingsButtonTransform, nameof(settingsButtonTransform));
         valid &= Check(settingsButtonHover, nameof(settingsButtonHover));
 
+        valid &= Check(guideButtonGroup, nameof(guideButtonGroup));
+        valid &= Check(guideButtonTransform, nameof(guideButtonTransform));
+        valid &= Check(guideButtonHover, nameof(guideButtonHover));
+
         valid &= Check(resumeButtonHover, nameof(resumeButtonHover));
         valid &= Check(exitButtonHover, nameof(exitButtonHover));
         valid &= Check(yesButtonHover, nameof(yesButtonHover));
@@ -212,10 +221,12 @@ public class PauseMenuAnimationController : MonoBehaviour
 
         resumeButtonOriginalScale = resumeButtonTransform.localScale;
         settingsButtonOriginalScale = settingsButtonTransform.localScale;
+        guideButtonOriginalScale = guideButtonTransform.localScale;
         exitButtonOriginalScale = exitButtonTransform.localScale;
 
         resumeButtonHover.SetOriginalScale(resumeButtonOriginalScale);
         settingsButtonHover.SetOriginalScale(settingsButtonOriginalScale);
+        guideButtonHover.SetOriginalScale(guideButtonOriginalScale);
         exitButtonHover.SetOriginalScale(exitButtonOriginalScale);
 
         yesButtonHover.SetOriginalScale(
@@ -260,6 +271,13 @@ public class PauseMenuAnimationController : MonoBehaviour
 
         settingsButtonTransform.localScale =
             settingsButtonOriginalScale * buttonStartScale;
+
+        guideButtonGroup.alpha = 0f;
+        guideButtonGroup.interactable = false;
+        guideButtonGroup.blocksRaycasts = false;
+
+        guideButtonTransform.localScale =
+            guideButtonOriginalScale * buttonStartScale;
 
         exitButtonTransform.localScale =
             exitButtonOriginalScale * buttonStartScale;
@@ -308,6 +326,10 @@ public class PauseMenuAnimationController : MonoBehaviour
         settingsButtonGroup.interactable = false;
         settingsButtonGroup.blocksRaycasts = false;
 
+        guideButtonGroup.alpha = 0f;
+        guideButtonGroup.interactable = false;
+        guideButtonGroup.blocksRaycasts = false;
+
         exitButtonGroup.alpha = 0f;
         exitButtonGroup.interactable = false;
         exitButtonGroup.blocksRaycasts = false;
@@ -317,6 +339,9 @@ public class PauseMenuAnimationController : MonoBehaviour
         
         settingsButtonTransform.localScale =
             settingsButtonOriginalScale * buttonStartScale;
+
+        guideButtonTransform.localScale =
+            guideButtonOriginalScale * buttonStartScale;
 
         exitButtonTransform.localScale =
             exitButtonOriginalScale * buttonStartScale;
@@ -385,14 +410,28 @@ public class PauseMenuAnimationController : MonoBehaviour
             ).SetEase(buttonPopupEase)
         );
 
-        // Exit Button Popup
+        // Guide Button Popup (same timing and easing as the other buttons).
         pauseSequence.Insert(
             0.1f + buttonPopupDelay * 2,
-            exitButtonGroup.DOFade(1f, buttonPopupDuration)
+            guideButtonGroup.DOFade(1f, buttonPopupDuration)
         );
 
         pauseSequence.Insert(
             0.1f + buttonPopupDelay * 2,
+            guideButtonTransform.DOScale(
+                guideButtonOriginalScale,
+                buttonPopupDuration
+            ).SetEase(buttonPopupEase)
+        );
+
+        // Exit Button Popup
+        pauseSequence.Insert(
+            0.1f + buttonPopupDelay * 3,
+            exitButtonGroup.DOFade(1f, buttonPopupDuration)
+        );
+
+        pauseSequence.Insert(
+            0.1f + buttonPopupDelay * 3,
             exitButtonTransform.DOScale(
                 exitButtonOriginalScale,
                 buttonPopupDuration
@@ -413,6 +452,9 @@ public class PauseMenuAnimationController : MonoBehaviour
 
             settingsButtonGroup.interactable = true;
             settingsButtonGroup.blocksRaycasts = true;
+
+            guideButtonGroup.interactable = true;
+            guideButtonGroup.blocksRaycasts = true;
 
             exitButtonGroup.interactable = true;
             exitButtonGroup.blocksRaycasts = true;
@@ -450,6 +492,8 @@ public class PauseMenuAnimationController : MonoBehaviour
 
         settingsButtonGroup.interactable = false;
         settingsButtonGroup.blocksRaycasts = false;
+        guideButtonGroup.interactable = false;
+        guideButtonGroup.blocksRaycasts = false;
 
         closeSequence = DOTween.Sequence()
             .SetUpdate(true);
@@ -514,6 +558,20 @@ public class PauseMenuAnimationController : MonoBehaviour
             0f,
             settingsButtonTransform.DOScale(
                 settingsButtonOriginalScale * buttonStartScale,
+                closeDuration
+            ).SetEase(closeEase)
+        );
+
+        // Close Guide Button individually.
+        closeSequence.Insert(
+            0f,
+            guideButtonGroup.DOFade(0f, closeDuration)
+        );
+
+        closeSequence.Insert(
+            0f,
+            guideButtonTransform.DOScale(
+                guideButtonOriginalScale * buttonStartScale,
                 closeDuration
             ).SetEase(closeEase)
         );

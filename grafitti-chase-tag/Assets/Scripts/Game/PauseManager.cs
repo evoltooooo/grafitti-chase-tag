@@ -6,6 +6,7 @@ public class PauseManager : MonoBehaviour
     [Header("References")]
     [SerializeField] private RoundManager roundManager;
     [SerializeField] private SettingsUIController settingsUIController;
+    [SerializeField] private GuideDisplayController guideDisplayController;
 
     private InputManager inputManager;
 
@@ -56,7 +57,14 @@ public class PauseManager : MonoBehaviour
 
         if (IsPaused)
         {
-            // Close Settings first, without resuming gameplay.
+            // Close an open overlay first, without resuming gameplay.
+            if (guideDisplayController != null &&
+                guideDisplayController.IsOpen)
+            {
+                guideDisplayController.CloseGuide();
+                return;
+            }
+
             if (settingsUIController != null &&
                 settingsUIController.IsOpen)
             {

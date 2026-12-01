@@ -977,6 +977,10 @@ MonoBehaviour:
   tagLayers:
     serializedVersion: 2
     m_Bits: 1024
+  tagBlockingLayers:
+    serializedVersion: 2
+    m_Bits: 2176
+  lineOfSightEndPadding: 0.02
   buffNerf: {fileID: 4341894304605601310}
   showDebugGizmos: 1
   showConeOnTagAttempt: 1

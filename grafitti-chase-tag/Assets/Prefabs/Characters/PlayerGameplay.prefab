@@ -41,7 +41,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7666162234410303950}
   - component: {fileID: 4026226870521452331}
-  - component: {fileID: 3849335521123755473}
   - component: {fileID: 3623222227998172422}
   - component: {fileID: 1986435499310097217}
   - component: {fileID: 8799650708147832603}
@@ -127,29 +126,6 @@ CharacterController:
   m_StepOffset: 0.3
   m_SkinWidth: 0.03
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 1, z: 0}
---- !u!136 &3849335521123755473
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2764837311570349066}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 0
-  serializedVersion: 2
-  m_Radius: 0.2
-  m_Height: 1.6
-  m_Direction: 1
   m_Center: {x: 0, y: 1, z: 0}
 --- !u!95 &3623222227998172422
 Animator:
@@ -601,6 +577,10 @@ MonoBehaviour:
   tagLayers:
     serializedVersion: 2
     m_Bits: 1024
+  tagBlockingLayers:
+    serializedVersion: 2
+    m_Bits: 2176
+  lineOfSightEndPadding: 0.02
   buffNerf: {fileID: 1080990439546493233}
   showDebugGizmos: 1
   showConeOnTagAttempt: 1

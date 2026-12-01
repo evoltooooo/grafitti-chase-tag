@@ -72,6 +72,9 @@ public class GuideDisplayController : MonoBehaviour
     private bool isAnimating;
     private bool isPageTransitioning;
 
+    public bool IsOpen =>
+        guideDisplay != null && guideDisplay.activeSelf;
+
     private void Awake()
     {
         if (windowTransform != null)
@@ -112,7 +115,8 @@ public class GuideDisplayController : MonoBehaviour
 
         displaySequence?.Kill();
 
-        displaySequence = DOTween.Sequence();
+        displaySequence = DOTween.Sequence()
+            .SetUpdate(true);
 
         // Fade in the dimmed background.
         displaySequence.Join(
@@ -155,7 +159,8 @@ public class GuideDisplayController : MonoBehaviour
 
         displaySequence?.Kill();
 
-        displaySequence = DOTween.Sequence();
+        displaySequence = DOTween.Sequence()
+            .SetUpdate(true);
 
         // Fade out the dimming background.
         displaySequence.Join(
@@ -228,7 +233,8 @@ public class GuideDisplayController : MonoBehaviour
 
         pageSequence?.Kill();
 
-        pageSequence = DOTween.Sequence();
+        pageSequence = DOTween.Sequence()
+            .SetUpdate(true);
 
         if (currentPageGroup != null)
         {
@@ -290,6 +296,7 @@ public class GuideDisplayController : MonoBehaviour
         }
 
         currentPageGroup.DOFade(1f, pageFadeInDuration)
+            .SetUpdate(true)
             .SetEase(pageFadeEase)
             .OnComplete(() =>
             {

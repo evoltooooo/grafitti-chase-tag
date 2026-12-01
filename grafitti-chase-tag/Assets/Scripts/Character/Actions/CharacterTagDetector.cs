@@ -14,6 +14,13 @@ public class CharacterTagDetector : MonoBehaviour
     [SerializeField] private float originHeight = 1f;
     [SerializeField] private LayerMask tagLayers;
 
+    [Header("Tag Line Of Sight")]
+    [Tooltip("Solid environment layers that block tagging. Do not include Player, AI, triggers, or decorative-only layers.")]
+    [SerializeField] private LayerMask tagBlockingLayers;
+
+    [Tooltip("Small distance kept between the ray end and the target collider to avoid treating the target surface as an obstruction.")]
+    [SerializeField, Min(0f)] private float lineOfSightEndPadding = 0.02f;
+
     [Header("Buff / Nerf")]
     [SerializeField] private CharacterBuffNerf buffNerf;
 
@@ -159,6 +166,15 @@ public class CharacterTagDetector : MonoBehaviour
                 continue;
             }
 
+            // Tagging requires a clear path to the target. This check is
+            // intentionally separate from AI perception: the AI can always
+            // know the opponent's global position, but neither character can
+            // tag through solid arena geometry. Trigger colliders are ignored.
+            if (!HasClearTagLineOfSight(origin, closestPoint))
+            {
+                continue;
+            }
+
             if (horizontalDistance < bestDistance)
             {
                 bestDistance = horizontalDistance;
@@ -184,6 +200,37 @@ public class CharacterTagDetector : MonoBehaviour
 
 
         return true;
+    }
+
+    private bool HasClearTagLineOfSight(
+        Vector3 origin,
+        Vector3 targetPoint)
+    {
+        if (tagBlockingLayers.value == 0)
+            return true;
+
+        Vector3 direction = targetPoint - origin;
+        float distance = direction.magnitude;
+
+        if (distance <= lineOfSightEndPadding)
+            return true;
+
+        direction /= distance;
+
+        float rayDistance = Mathf.Max(
+            0f,
+            distance - lineOfSightEndPadding
+        );
+
+        bool isBlocked = Physics.Raycast(
+            origin,
+            direction,
+            rayDistance,
+            tagBlockingLayers,
+            QueryTriggerInteraction.Ignore
+        );
+
+        return !isBlocked;
     }
 
     private void OnDrawGizmosSelected()
