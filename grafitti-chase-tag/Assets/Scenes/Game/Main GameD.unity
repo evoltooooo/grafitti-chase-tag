@@ -10119,7 +10119,7 @@ MonoBehaviour:
   skipCountdown: 1
   disableRoundTimerAndEndConditions: 1
   recordDebugSession: 0
-  enableAI: 0
+  enableAI: 1
   enableBuffNerfTokens: 1
   enablePauseSystem: 1
   enableGameplayHUD: 1

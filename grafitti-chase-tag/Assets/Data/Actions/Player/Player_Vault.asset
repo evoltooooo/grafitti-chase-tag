@@ -87,8 +87,8 @@ MonoBehaviour:
   maxObstacleHeight: 1.5
   detectionCastBackOffset: 0.3
   ticTacSettings:
-    minBounceSpeed: 4
-    verticalLaunchSpeed: 5
+    minBounceSpeed: 2
+    verticalLaunchSpeed: 3
   poleSpinSettings:
     staminaPerRevolutionPercent: 0
     angularSpeed: 2.5
