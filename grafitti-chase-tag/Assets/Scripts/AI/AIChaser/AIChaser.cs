@@ -97,6 +97,7 @@ public class AIChaser
         pathRetryTimer = 0f;
 
         // Remove the previous state's NavMesh path.
+
         navigation.ClearPath();
     }
 
@@ -116,6 +117,7 @@ public class AIChaser
         isDescendingPartialPath = false;
         hasLeftPartialPathSurface = false;
         isAscendingPartialPath = false;
+
     }
 
     public bool IsFollowingPartialPath =>
@@ -130,7 +132,6 @@ public class AIChaser
     {
         return isAscendingPartialPath;
     }
-
 
     private void UpdatePursue(
         AIContext context,
@@ -299,8 +300,6 @@ public class AIChaser
                 hasPathDestination = true;
                 hasReachedDestination = false;
 
-                // A complete NavMesh path means the AI no longer
-                // needs the upward-climb recovery for a partial path.
                 if (!navigation.IsPartialPath)
                 {
                     isAscendingPartialPath = false;
@@ -319,14 +318,6 @@ public class AIChaser
         bool waypointUpdated =
             navigation.UpdateWaypoint(context.Position);
 
-        if (state == AIChaserState.Search)
-        {
-            navigation.DrawDebugPath(
-                context.Position,
-                new Color(0.54f, 0.17f, 0.89f, 1f)
-            );
-        }
-
         if (!waypointUpdated)
         {
             if (navigation.ReachedPartialPathEnd)
@@ -344,11 +335,6 @@ public class AIChaser
                 {
                     isAscendingPartialPath = true;
                 }
-
-                Vector3 toTarget =
-                    destination - context.Position;
-
-                toTarget.y = 0f;
 
                 if (targetIsBelow)
                 {

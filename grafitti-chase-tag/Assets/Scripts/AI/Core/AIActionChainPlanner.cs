@@ -109,10 +109,6 @@ public class AIActionChainPlanner
             {
                 lastInsufficientStaminaLogTime = Time.time;
 
-                Debug.Log(
-                    $"AI ACTION CHAIN REJECTED | Jump -> Climb | " +
-                    $"Required={totalCost:F1} | " +
-                    $"Available={AvailableStamina:F1}");
             }
 
             return false;
@@ -143,10 +139,6 @@ public class AIActionChainPlanner
         // Stop sprint consumption immediately while the committed chain runs.
         SetMovementTowardClimb(context, actionController);
 
-        Debug.Log(
-            $"AI ACTION CHAIN STARTED | Jump -> Climb | " +
-            $"BaseRequired={PlannedStaminaCost:F1} | " +
-            $"AvailableBeforeStart={availableBeforeStart:F1}");
 
         return true;
     }
@@ -262,7 +254,6 @@ public class AIActionChainPlanner
                 target))
         {
             state = ChainState.WaitingForClimb;
-            Debug.Log("AI ACTION CHAIN STEP ACCEPTED | Climb");
         }
 
         return true;
@@ -304,9 +295,6 @@ public class AIActionChainPlanner
             if (Time.time - lastInsufficientStaminaLogTime >= 1f)
             {
                 lastInsufficientStaminaLogTime = Time.time;
-                Debug.Log(
-                    $"AI ACTION CHAIN REJECTED | Sprint -> Slide | " +
-                    $"Required={totalCost:F1} | Available={AvailableStamina:F1}");
             }
 
             return false;
@@ -317,11 +305,6 @@ public class AIActionChainPlanner
         chainStartTime = Time.time;
         state = ChainState.SprintingToSlide;
 
-        Debug.Log(
-            $"AI ACTION CHAIN STARTED | Sprint -> Slide | " +
-            $"Distance={obstacleDistance:F2} | " +
-            $"EstimatedSprint={estimatedSprintCost:F1} | Slide={slideCost:F1} | " +
-            $"Total={totalCost:F1}");
 
         return true;
     }
@@ -368,9 +351,6 @@ public class AIActionChainPlanner
             if (Time.time - lastInsufficientStaminaLogTime >= 1f)
             {
                 lastInsufficientStaminaLogTime = Time.time;
-                Debug.Log(
-                    $"AI ACTION CHAIN REJECTED | Sprint -> Vault | " +
-                    $"Required={totalCost:F1} | Available={AvailableStamina:F1}");
             }
 
             return false;
@@ -382,11 +362,6 @@ public class AIActionChainPlanner
         state = ChainState.SprintingToVault;
         SetMovementTowardVault(actionController);
 
-        Debug.Log(
-            $"AI ACTION CHAIN STARTED | Sprint -> Vault | " +
-            $"Distance={vaultTarget.ObstacleDistance:F2} | " +
-            $"EstimatedSprint={estimatedSprintCost:F1} | Vault={vaultCost:F1} | " +
-            $"Total={totalCost:F1}");
 
         return true;
     }
@@ -452,7 +427,6 @@ public class AIActionChainPlanner
         }
 
         state = ChainState.WaitingForVault;
-        Debug.Log("AI ACTION CHAIN STEP ACCEPTED | Vault");
         return true;
     }
 
@@ -464,9 +438,6 @@ public class AIActionChainPlanner
 
     private void CompleteSprintVault()
     {
-        Debug.Log(
-            $"AI ACTION CHAIN COMPLETED | Sprint -> Vault | " +
-            $"PlannedCost={PlannedStaminaCost:F1}");
         Reset();
     }
 
@@ -530,15 +501,11 @@ public class AIActionChainPlanner
         }
 
         state = ChainState.WaitingForSlide;
-        Debug.Log("AI ACTION CHAIN STEP ACCEPTED | Slide");
         return true;
     }
 
     private void CompleteSprintSlide()
     {
-        Debug.Log(
-            $"AI ACTION CHAIN COMPLETED | Sprint -> Slide | " +
-            $"PlannedCost={PlannedStaminaCost:F1}");
         Reset();
     }
 
@@ -589,9 +556,6 @@ public class AIActionChainPlanner
 
     private void Complete()
     {
-        Debug.Log(
-            $"AI ACTION CHAIN COMPLETED | Jump -> Climb | " +
-            $"PlannedCost={PlannedStaminaCost:F1}");
 
         Reset();
     }

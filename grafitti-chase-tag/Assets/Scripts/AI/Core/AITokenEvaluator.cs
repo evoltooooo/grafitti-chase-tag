@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -16,46 +15,14 @@ public class AITokenEvaluator
     private const float EvaderEmergencyDistance = 4.5f;
     private const float SameTokenRefreshThreshold = 0.35f;
 
-    // Debug paths are drawn in the Scene view while the game is running.
-    // Keep the duration slightly longer than the scan interval so the lines
-    // remain visible between scans.
-    private const float DebugPathDuration = 0.6f;
-    private const float DebugPathWidth = 0.08f;
-
-    private static readonly Color SelectedPathColor =
-        new Color(0.1f, 1f, 0.2f, 1f);
-
-    private static readonly Color OtherTokenPathColor =
-        new Color(1f, 0.65f, 0.05f, 1f);
-
-    private static readonly Color RejectedOrUnreachableColor =
-        new Color(1f, 0.15f, 0.15f, 1f);
-
-    private static readonly Color NoNavMeshPathColor =
-        new Color(0.7f, 0.2f, 1f, 1f);
-
     private readonly AISteering steering = new AISteering();
     private readonly AINavigation navigation = new AINavigation();
     private readonly NavMeshPath evaluationPath = new NavMeshPath();
 
-    private readonly List<TokenPathDebugInfo> debugTokenPaths =
-        new List<TokenPathDebugInfo>();
-
     private BuffNerfToken targetToken;
     private Vector3 targetPosition;
     private float evaluationTimer;
-    private float activePathDebugTimer;
     private bool isPursuingToken;
-
-    private sealed class TokenPathDebugInfo
-    {
-        public BuffNerfToken Token;
-        public Vector3 TokenPosition;
-        public Vector3[] Corners;
-        public bool HasCompletePath;
-        public bool IsEligible;
-        public bool IsSelected;
-    }
 
     public bool Update(
         AIContext context,
@@ -93,8 +60,6 @@ public class AITokenEvaluator
                 evaluationTimer = 0f;
                 return false;
             }
-
-            DrawActiveTargetPath(context.Position);
 
             CharacterMovementIntent intent =
                 steering.CreateMoveTowardIntent(
@@ -168,8 +133,6 @@ public class AITokenEvaluator
         bestToken = null;
         bestPosition = Vector3.zero;
 
-        debugTokenPaths.Clear();
-
         if (!TrySampleExpectedFloor(
                 context.Position,
                 StartSampleRadius,
@@ -179,7 +142,6 @@ public class AITokenEvaluator
         }
 
         float bestScore = float.NegativeInfinity;
-        TokenPathDebugInfo bestDebugInfo = null;
 
         for (int i = 0; i < tokenManager.SpawnedTokenCount; i++)
         {
@@ -190,17 +152,6 @@ public class AITokenEvaluator
 
             Vector3 tokenWorldPosition = token.transform.position;
 
-            TokenPathDebugInfo debugInfo = new TokenPathDebugInfo
-            {
-                Token = token,
-                TokenPosition = tokenWorldPosition,
-                IsEligible = false,
-                HasCompletePath = false,
-                IsSelected = false
-            };
-
-            debugTokenPaths.Add(debugInfo);
-
             if (!TrySampleExpectedFloor(
                     tokenWorldPosition,
                     TokenSampleRadius,
@@ -208,8 +159,6 @@ public class AITokenEvaluator
             {
                 continue;
             }
-
-            debugInfo.TokenPosition = tokenHit.position;
 
             evaluationPath.ClearCorners();
 
@@ -229,9 +178,6 @@ public class AITokenEvaluator
 
             if (corners == null || corners.Length < 2)
                 continue;
-
-            debugInfo.HasCompletePath = true;
-            debugInfo.Corners = (Vector3[])corners.Clone();
 
             float pathLength = GetPathLength(corners);
 
@@ -257,8 +203,6 @@ public class AITokenEvaluator
             if (priority <= 0f)
                 continue;
 
-            debugInfo.IsEligible = true;
-
             float score = priority * 10f - pathLength * 0.45f;
 
             if (score > bestScore)
@@ -266,117 +210,10 @@ public class AITokenEvaluator
                 bestScore = score;
                 bestToken = token;
                 bestPosition = tokenHit.position;
-                bestDebugInfo = debugInfo;
             }
         }
-
-        if (bestDebugInfo != null)
-            bestDebugInfo.IsSelected = true;
-
-        DrawTokenDebugPaths();
 
         return bestToken != null;
-    }
-
-    private void DrawActiveTargetPath(Vector3 currentPosition)
-    {
-#if UNITY_EDITOR
-        activePathDebugTimer -= Time.deltaTime;
-
-        if (activePathDebugTimer > 0f)
-            return;
-
-        activePathDebugTimer = EvaluationInterval;
-
-        if (!TrySampleExpectedFloor(
-                currentPosition,
-                StartSampleRadius,
-                out NavMeshHit startHit) ||
-            !TrySampleExpectedFloor(
-                targetPosition,
-                TokenSampleRadius,
-                out NavMeshHit targetHit))
-        {
-            return;
-        }
-
-        evaluationPath.ClearCorners();
-
-        bool pathCalculated = NavMesh.CalculatePath(
-            startHit.position,
-            targetHit.position,
-            NavMesh.AllAreas,
-            evaluationPath);
-
-        if (!pathCalculated ||
-            evaluationPath.status != NavMeshPathStatus.PathComplete)
-        {
-            return;
-        }
-
-        DrawPathCorners(evaluationPath.corners, SelectedPathColor);
-#endif
-    }
-
-    private void DrawTokenDebugPaths()
-    {
-#if UNITY_EDITOR
-        for (int i = 0; i < debugTokenPaths.Count; i++)
-        {
-            TokenPathDebugInfo info = debugTokenPaths[i];
-
-            if (info == null || info.Token == null)
-                continue;
-
-            Color color;
-
-            if (!info.HasCompletePath)
-            {
-                // Purple direct line means no complete NavMesh route could
-                // be calculated for this token.
-                color = NoNavMeshPathColor;
-
-                Debug.DrawLine(
-                    info.Token.transform.position,
-                    info.Token.transform.position + Vector3.up * 0.8f,
-                    color,
-                    DebugPathDuration,
-                    false);
-
-                continue;
-            }
-
-            if (info.IsSelected)
-                color = SelectedPathColor;
-            else if (info.IsEligible)
-                color = OtherTokenPathColor;
-            else
-                color = RejectedOrUnreachableColor;
-
-            DrawPathCorners(info.Corners, color);
-        }
-#endif
-    }
-
-    private void DrawPathCorners(Vector3[] corners, Color color)
-    {
-#if UNITY_EDITOR
-        if (corners == null || corners.Length < 2)
-            return;
-
-        for (int i = 1; i < corners.Length; i++)
-        {
-            Vector3 start = corners[i - 1] + Vector3.up * DebugPathWidth;
-            Vector3 end = corners[i] + Vector3.up * DebugPathWidth;
-
-            Debug.DrawLine(
-                start,
-                end,
-                color,
-                DebugPathDuration,
-                false);
-        }
-#endif
     }
 
     private bool IsUsefulForRole(
@@ -614,6 +451,5 @@ public class AITokenEvaluator
     {
         ClearTarget();
         evaluationTimer = 0f;
-        activePathDebugTimer = 0f;
     }
 }

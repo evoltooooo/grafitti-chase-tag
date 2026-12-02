@@ -282,9 +282,19 @@ public class AIChaserController
         Vector3 toOpponent =
             context.OpponentPosition - context.Position;
 
-        toOpponent.y = 0f;
+        // Tag detection uses a horizontal cone, but the AI must not attempt
+        // to tag an opponent standing on a different platform directly above
+        // or below it. Character roots are both positioned near their feet,
+        // so this vertical separation check rejects cross-floor attempts.
+        const float maximumTagVerticalSeparation = 1.25f;
 
-        float distance = toOpponent.magnitude;
+        if (Mathf.Abs(toOpponent.y) > maximumTagVerticalSeparation)
+            return false;
+
+        Vector3 horizontalToOpponent = toOpponent;
+        horizontalToOpponent.y = 0f;
+
+        float distance = horizontalToOpponent.magnitude;
 
         // Use the actual effective Tag range.
         float maximumTagDistance =
@@ -301,14 +311,14 @@ public class AIChaserController
         forward.y = 0f;
 
         if (forward.sqrMagnitude <= 0.001f ||
-            toOpponent.sqrMagnitude <= 0.001f)
+            horizontalToOpponent.sqrMagnitude <= 0.001f)
         {
             return false;
         }
 
         float angle = Vector3.Angle(
             forward.normalized,
-            toOpponent.normalized
+            horizontalToOpponent.normalized
         );
 
         // The opponent Transform is only an approximation of the target

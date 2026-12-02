@@ -71,10 +71,6 @@ public class AISlideOpportunity
                 nearestHighHit = Mathf.Min(nearestHighHit, highHit.distance);
             }
 
-            Debug.DrawRay(lowOrigin, direction * detectionDistance,
-                Color.green, 0f, false);
-            Debug.DrawRay(highOrigin, direction * detectionDistance,
-                Color.red, 0f, false);
         }
 
         // Require a clear lower corridor and an upper obstruction. If the

@@ -214,7 +214,6 @@ public class AIPerception : MonoBehaviour
 
         direction /= distance;
 
-        Debug.DrawLine(origin, target, Color.green);
 
         return !Physics.Raycast(
             origin,

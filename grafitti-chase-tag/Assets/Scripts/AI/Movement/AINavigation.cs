@@ -23,6 +23,7 @@ public class AINavigation
     public bool HasPath { get; private set; }
     public bool IsPartialPath { get; private set; }
     public Vector3 PartialPathEndpoint { get; private set; }
+    public Vector3 PathEndPosition { get; private set; }
     public bool ReachedPartialPathEnd { get; private set; }
 
     public Vector3 CurrentWaypoint { get; private set; }
@@ -52,6 +53,20 @@ public class AINavigation
         Vector3 startPosition,
         Vector3 destination)
     {
+        return TryBuildPath(
+            startPosition,
+            destination,
+            float.PositiveInfinity);
+    }
+
+    // Builds a route only when the sampled NavMesh endpoint remains close
+    // to the requested position. This is useful when the caller must stay
+    // on a specific platform instead of accepting a nearby floor.
+    public bool TryBuildPath(
+        Vector3 startPosition,
+        Vector3 destination,
+        float maximumEndpointError)
+    {
         // Build the replacement route before touching the active route.
         // A failed re-path request must not erase a route the AI can still
         // follow, especially during Evader escape reevaluation.
@@ -66,6 +81,7 @@ public class AINavigation
         if (!TryFindReachableDestination(
                 startHit.position,
                 destination,
+                maximumEndpointError,
                 out Vector3[] calculatedCorners,
                 out bool isPartialPath))
         {
@@ -80,8 +96,10 @@ public class AINavigation
 
         IsPartialPath = isPartialPath;
 
+        PathEndPosition = calculatedCorners[calculatedCorners.Length - 1];
+
         PartialPathEndpoint = IsPartialPath
-            ? calculatedCorners[calculatedCorners.Length - 1]
+            ? PathEndPosition
             : Vector3.zero;
 
         // A newly built route supersedes any previous partial-path result.
@@ -98,6 +116,7 @@ public class AINavigation
     private bool TryFindReachableDestination(
         Vector3 startPosition,
         Vector3 requestedDestination,
+        float maximumEndpointError,
         out Vector3[] selectedCorners,
         out bool selectedPathIsPartial)
     {
@@ -124,6 +143,7 @@ public class AINavigation
                     startPosition,
                     requestedDestination,
                     requestedDestination,
+                    maximumEndpointError,
                     testedPositions,
                     ref testedPositionCount,
                     ref bestCompleteCorners,
@@ -140,6 +160,7 @@ public class AINavigation
                 startPosition,
                 requestedDestination,
                 requestedDestination + Vector3.up * verticalOffset,
+                maximumEndpointError,
                 testedPositions,
                 ref testedPositionCount,
                 ref bestCompleteCorners,
@@ -151,6 +172,7 @@ public class AINavigation
                 startPosition,
                 requestedDestination,
                 requestedDestination - Vector3.up * verticalOffset,
+                maximumEndpointError,
                 testedPositions,
                 ref testedPositionCount,
                 ref bestCompleteCorners,
@@ -183,6 +205,7 @@ public class AINavigation
         Vector3 startPosition,
         Vector3 requestedDestination,
         Vector3 probePosition,
+        float maximumEndpointError,
         Vector3[] testedPositions,
         ref int testedPositionCount,
         ref Vector3[] bestCompleteCorners,
@@ -213,6 +236,12 @@ public class AINavigation
             testedPositions[testedPositionCount] = candidateHit.position;
             testedPositionCount++;
         }
+
+        float endpointError =
+            Vector3.Distance(candidateHit.position, requestedDestination);
+
+        if (endpointError > maximumEndpointError)
+            return;
 
         float verticalOffset =
             Mathf.Abs(candidateHit.position.y - requestedDestination.y);
@@ -342,34 +371,6 @@ public class AINavigation
         return true;
     }
 
-    public void DrawDebugPath(
-        Vector3 currentPosition,
-        Color color)
-    {
-        if (!HasPath ||
-            corners == null ||
-            corners.Length < 2 ||
-            currentCornerIndex >= corners.Length)
-        {
-            return;
-        }
-
-        Debug.DrawLine(
-            currentPosition,
-            corners[currentCornerIndex],
-            color);
-
-        for (int i = currentCornerIndex;
-             i < corners.Length - 1;
-             i++)
-        {
-            Debug.DrawLine(
-                corners[i],
-                corners[i + 1],
-                color);
-        }
-    }
-
     public void ConsumeReachedPartialPathEnd()
     {
         ReachedPartialPathEnd = false;
@@ -381,6 +382,7 @@ public class AINavigation
         IsPartialPath = false;
         ReachedPartialPathEnd = false;
         PartialPathEndpoint = Vector3.zero;
+        PathEndPosition = Vector3.zero;
         CurrentWaypoint = Vector3.zero;
 
         currentCornerIndex = 0;
