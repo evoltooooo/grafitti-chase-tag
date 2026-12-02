@@ -24,9 +24,6 @@ public class RoundEndUIManager : MonoBehaviour
     private float immediateMessageDuration = 1.5f;
 
     [SerializeField, Min(0f)]
-    private float roleShuffleLeadTime = 1.5f;
-
-    [SerializeField, Min(0f)]
     private float fadeInDuration = 0.3f;
 
     [SerializeField, Min(0f)]

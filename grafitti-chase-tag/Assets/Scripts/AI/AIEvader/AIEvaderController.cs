@@ -82,6 +82,11 @@ public class AIEvaderController
             evader.IsApproachingFinalCorner);
     }
 
+    public void InvalidateNavigationAfterClimb()
+    {
+        evader.InvalidateNavigationAfterClimb();
+    }
+
     public bool CanDivertForToken =>
         evader.CanDivertForToken;
 

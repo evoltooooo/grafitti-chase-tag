@@ -39,9 +39,6 @@ public class PauseMenuAnimationController : MonoBehaviour
     [SerializeField] private UIButtonHoverScale noButtonHover;
 
     [Header("Button Hover Settings")]
-    [SerializeField, Min(1f)] private float buttonHoverScale = 1.1f;
-    [SerializeField, Min(0f)] private float buttonHoverDuration = 0.2f;
-    [SerializeField] private Ease buttonHoverEase = Ease.OutQuad;
     [SerializeField] private Color buttonHoverColor = Color.yellow;
 
     [Header("Individual Button Popup Settings")]
@@ -72,11 +69,6 @@ public class PauseMenuAnimationController : MonoBehaviour
     [Header("Background Settings")]
     [SerializeField, Min(0f)] private float backgroundFadeDuration = 0.25f;
     [SerializeField] private float backgroundTargetAlpha = 0.7f;
-
-    [Header("Buttons Popup Settings")]
-    [SerializeField, Range(0.1f, 1f)] private float buttonsStartScale = 0.75f;
-    [SerializeField, Min(0f)] private float buttonsDuration = 0.4f;
-    [SerializeField] private Ease buttonsEase = Ease.OutBack;
 
     [Header("Confirmation Popup Settings")]
     [SerializeField, Range(0.1f, 1f)] private float confirmationStartScale = 0.75f;

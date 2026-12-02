@@ -102,6 +102,22 @@ public class AIChaser
 
     public AIChaserState CurrentState => state;
 
+    // Climb can leave the character on a different NavMesh position or floor.
+    // Discard the pre-Climb route so the active Chaser state builds a fresh one.
+    public void InvalidateNavigationAfterClimb()
+    {
+        navigation.ClearPath();
+
+        hasPathDestination = false;
+        lastPathDestination = Vector3.zero;
+        hasReachedDestination = false;
+        pathRetryTimer = 0f;
+
+        isDescendingPartialPath = false;
+        hasLeftPartialPathSurface = false;
+        isAscendingPartialPath = false;
+    }
+
     public bool IsFollowingPartialPath =>
         navigation.IsPartialPath;
 

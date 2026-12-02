@@ -43,24 +43,13 @@ public class AIEvader
 
     public bool CanDivertForToken =>
         dropPhase == DropPhase.None &&
-        !postClimbRecoveryPending &&
-        !wasExecutingAction &&
         !movement.IsPartialNavigationPath;
 
     private const float ThreatRecheckInterval = 0.2f;
     private const float EscapeReevaluationInterval = 3.0f;
     private const float DropSearchInterval = 0.75f;
-    private const float PostClimbRecoveryWarningTime = 2.5f;
-    private bool postClimbRecoveryWarningLogged;
-
     private float threatRecheckTimer;
     private float escapeReevaluationTimer;
-
-    private float postClimbRecoveryTimer;
-
-    private bool wasExecutingAction;
-    private bool wasExecutingClimb;
-    private bool postClimbRecoveryPending;
 
     private readonly AIEvaderDropPlanner dropPlanner;
     private readonly Transform selfTransform;
@@ -93,81 +82,10 @@ public class AIEvader
         CharacterActionController actionController,
         bool lowObstacleAhead)
     {
-        // Actions retain control of movement while executing.
+        // The shared AIController handles post-Climb recovery for both roles.
+        // Keep this role-specific controller inactive while an action executes.
         if (context.IsExecutingAction)
-        {
-            wasExecutingAction = true;
-
-            if (context.CurrentParkourActionType == ParkourActionType.Climb)
-                wasExecutingClimb = true;
-
             return;
-        }
-
-        // If Climb ended in midair, postpone navigation recovery.
-        if (wasExecutingAction)
-        {
-            wasExecutingAction = false;
-
-            bool climbEnded = wasExecutingClimb;
-            wasExecutingClimb = false;
-
-            if (climbEnded && !context.IsGrounded)
-            {
-                postClimbRecoveryPending = true;
-                postClimbRecoveryTimer = 0f;
-
-                actionController.SetMovementIntent(
-                    new CharacterMovementIntent(
-                        Vector3.zero,
-                        false,
-                        Vector2.zero));
-
-                return;
-            }
-
-            // The action ended while grounded, or it was not Climb.
-            movement.InvalidateDestination();
-            threatRecheckTimer = 0f;
-        }
-
-        // Do not resume route planning while the character is still airborne
-        // after Climb. The old timeout resumed navigation midair.
-        if (postClimbRecoveryPending)
-        {
-            postClimbRecoveryTimer += Time.deltaTime;
-
-            if (!context.IsGrounded)
-            {
-                if (!postClimbRecoveryWarningLogged &&
-                    postClimbRecoveryTimer >= PostClimbRecoveryWarningTime)
-                {
-                    postClimbRecoveryWarningLogged = true;
-
-                    Debug.LogWarning(
-                        $"AI EVADER POST-CLIMB RECOVERY STILL AIRBORNE | " +
-                        $"Position={context.Position} | " +
-                        $"VerticalVelocity={context.Velocity.y:F2} | " +
-                        $"Elapsed={postClimbRecoveryTimer:F2}");
-                }
-
-                actionController.SetMovementIntent(
-                    new CharacterMovementIntent(
-                        Vector3.zero,
-                        false,
-                        Vector2.zero));
-                return;
-            }
-
-            postClimbRecoveryPending = false;
-            postClimbRecoveryTimer = 0f;
-            postClimbRecoveryWarningLogged = false;
-
-            movement.InvalidateDestination();
-            threatRecheckTimer = 0f;
-            escapeReevaluationTimer = 0f;
-
-        }
         dropCooldownTimer = Mathf.Max(
             0f,
             dropCooldownTimer - Time.deltaTime);
@@ -535,6 +453,14 @@ public class AIEvader
         escapeReevaluationTimer = 0f;
     }
 
+    public void InvalidateNavigationAfterClimb()
+    {
+        movement.InvalidateDestination();
+
+        threatRecheckTimer = 0f;
+        escapeReevaluationTimer = 0f;
+    }
+
     public void ResetForNewRound()
     {
         CurrentState = AIEvaderState.Reposition;
@@ -554,12 +480,7 @@ public class AIEvader
 
         threatRecheckTimer = 0f;
         escapeReevaluationTimer = 0f;
-        postClimbRecoveryTimer = 0f;
-        postClimbRecoveryWarningLogged = false;
 
-        wasExecutingAction = false;
-        wasExecutingClimb = false;
-        postClimbRecoveryPending = false;
 
         movement.InvalidateDestination();
 

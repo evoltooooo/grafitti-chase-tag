@@ -68,6 +68,13 @@ public class AIController : MonoBehaviour
     private AIEvaderController evaderController;
     private AITokenEvaluator tokenEvaluator;
 
+    // Shared post-Climb recovery state. Both AI roles use the same handling
+    // so neither can keep following a stale route after changing elevation.
+    private const float PostClimbRecoveryTimeout = 2.5f;
+    private bool wasExecutingClimb;
+    private bool postClimbRecoveryPending;
+    private float postClimbRecoveryTimer;
+
 
     // =========================================================
     // LIFECYCLE
@@ -135,7 +142,12 @@ public class AIController : MonoBehaviour
         }
 
         UpdateContext();
-        UpdateAI();
+
+        bool recoveringFromClimb = UpdatePostClimbRecovery();
+
+        if (!recoveringFromClimb)
+            UpdateAI();
+
         actionController.TickMovement();
     }
 
@@ -277,6 +289,96 @@ public class AIController : MonoBehaviour
     // AI
     // =========================================================
 
+    private bool UpdatePostClimbRecovery()
+    {
+        if (context.IsExecutingAction)
+        {
+            if (context.CurrentParkourActionType == ParkourActionType.Climb)
+                wasExecutingClimb = true;
+
+            return false;
+        }
+
+        // Detect the first frame after a Climb action has finished.
+        if (wasExecutingClimb)
+        {
+            wasExecutingClimb = false;
+            postClimbRecoveryPending = true;
+            postClimbRecoveryTimer = 0f;
+
+            InvalidateActiveRoleNavigation();
+
+            // Do not issue a new route while the character is still completing
+            // the landing portion of the Climb.
+            actionController.SetMovementIntent(
+                new CharacterMovementIntent(
+                    Vector3.zero,
+                    false,
+                    Vector2.zero));
+
+            return true;
+        }
+
+        if (!postClimbRecoveryPending)
+            return false;
+
+        if (context.IsGrounded)
+        {
+            postClimbRecoveryPending = false;
+            postClimbRecoveryTimer = 0f;
+
+            // The route was cleared when Climb ended. The active role can now
+            // calculate a fresh path from its actual landing position.
+            return false;
+        }
+
+        postClimbRecoveryTimer += Time.deltaTime;
+
+        if (postClimbRecoveryTimer < PostClimbRecoveryTimeout)
+        {
+            actionController.SetMovementIntent(
+                new CharacterMovementIntent(
+                    Vector3.zero,
+                    false,
+                    Vector2.zero));
+
+            return true;
+        }
+
+        Debug.LogWarning(
+            $"AI POST-CLIMB RECOVERY TIMEOUT | " +
+            $"Role={characterRole.CurrentRole} | " +
+            $"Position={context.Position} | " +
+            $"VerticalVelocity={context.Velocity.y:F2} | " +
+            $"Elapsed={postClimbRecoveryTimer:F2}. " +
+            "Resuming navigation with a fresh route.",
+            this);
+
+        postClimbRecoveryPending = false;
+        postClimbRecoveryTimer = 0f;
+
+        // Avoid a permanent movement lock if the grounded flag does not
+        // recover. The route has already been invalidated, so role logic
+        // will attempt to build a fresh route from the current position.
+        return false;
+    }
+
+    private void InvalidateActiveRoleNavigation()
+    {
+        switch (characterRole.CurrentRole)
+        {
+            case CharacterRoleType.Chaser:
+                chaserController?.InvalidateNavigationAfterClimb();
+                break;
+
+            case CharacterRoleType.Evader:
+                evaderController?.InvalidateNavigationAfterClimb();
+                break;
+        }
+
+        tokenEvaluator?.CancelPursuit();
+    }
+
     private void UpdateAI()
     {
         switch (characterRole.CurrentRole)
@@ -321,6 +423,10 @@ public class AIController : MonoBehaviour
 
     public void ResetForNewRound()
     {
+        wasExecutingClimb = false;
+        postClimbRecoveryPending = false;
+        postClimbRecoveryTimer = 0f;
+
         if (chaserController != null)
             chaserController.ResetForNewRound();
 

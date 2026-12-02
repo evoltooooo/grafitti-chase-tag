@@ -188,6 +188,11 @@ public class AIChaserController
         }
     }
 
+    public void InvalidateNavigationAfterClimb()
+    {
+        chaser.InvalidateNavigationAfterClimb();
+    }
+
     public bool HasReachedPartialPathEnd()
     {
         return chaser.HasReachedPartialPathEnd();

@@ -9,9 +9,6 @@ public class PoleSpinAnimationController : MonoBehaviour
 
     [Header("Pole Spin Animation")]
     [Range(0f, 1f)]
-    [SerializeField] private float startEnd = 0.05f;
-
-    [Range(0f, 1f)]
     [SerializeField] private float holdEnd = 0.23f;
 
     [Range(0f, 1f)]
@@ -124,7 +121,6 @@ public class PoleSpinAnimationController : MonoBehaviour
         if (!controllingPoleSpin)
         {
             controllingPoleSpin = true;
-
 
             return;
         }

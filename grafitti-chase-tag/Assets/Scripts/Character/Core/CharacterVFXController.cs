@@ -22,7 +22,6 @@ public class CharacterVFXController : MonoBehaviour
 
     [Header("Shockwave")]
     [SerializeField] private ParticleSystem shockwavePrefab;
-    [SerializeField, Min(0f)] private float wallShockwaveOffset = 0.15f;
 
     [Header("Landing Shockwave Requirements")]
     [SerializeField, Min(0f)]
@@ -223,7 +222,6 @@ public class CharacterVFXController : MonoBehaviour
             target.SurfaceNormal
         );
     }
-
 
     // =========================================================
     // LOCOMOTION DUST

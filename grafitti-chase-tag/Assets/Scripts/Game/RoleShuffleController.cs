@@ -55,9 +55,6 @@ public class RoleShuffleController : MonoBehaviour
     [SerializeField]
     private Ease revealPopupEase = Ease.OutBack;
 
-    [SerializeField]
-    private Ease revealSettleEase = Ease.OutCubic;
-
     [Header("Overlay Easing")]
     [SerializeField] private Ease fadeInEase = Ease.OutQuad;
     [SerializeField] private Ease fadeOutEase = Ease.InQuad;

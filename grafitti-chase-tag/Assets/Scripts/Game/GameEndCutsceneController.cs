@@ -28,9 +28,6 @@ public class GameEndCutsceneController : MonoBehaviour
     private float winPrePopupScale = 0.85f;
 
     [SerializeField, Min(0f)]
-    private float winPopupScale = 1.2f;
-
-    [SerializeField, Min(0f)]
     private float winSlowDuration = 0.65f;
 
     [SerializeField, Min(0f)]
@@ -41,9 +38,6 @@ public class GameEndCutsceneController : MonoBehaviour
 
     [SerializeField]
     private Ease winSlowEase = Ease.InSine;
-
-    [SerializeField]
-    private Ease winPopupEase = Ease.OutBack;
 
     [SerializeField]
     private Ease winSettleEase = Ease.OutSine;
