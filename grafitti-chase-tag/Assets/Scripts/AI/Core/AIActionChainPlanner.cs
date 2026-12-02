@@ -8,7 +8,9 @@ public class AIActionChainPlanner
         WaitingForJump,
         WaitingForClimb,
         SprintingToSlide,
-        WaitingForSlide
+        WaitingForSlide,
+        SprintingToVault,
+        WaitingForVault
     }
 
     private readonly CharacterStamina stamina;
@@ -17,6 +19,9 @@ public class AIActionChainPlanner
     private Vector3 climbInteractionPosition;
     private float plannedSlideBaseCost;
     private float sprintSlideStartTime;
+    private float plannedVaultBaseCost;
+    private float sprintVaultStartTime;
+    private Vector3 vaultDirection;
 
     private bool jumpActionObserved;
     private bool climbActionObserved;
@@ -32,6 +37,8 @@ public class AIActionChainPlanner
     private const float SlideTriggerDistance = 1.15f;
     private const float SprintSlideTimeout = 4f;
     private const float SprintCostSafetyFactor = 1.25f;
+    private const float VaultTriggerDistance = 1.15f;
+    private const float SprintVaultTimeout = 4f;
 
     public bool IsActive => state != ChainState.None;
 
@@ -39,7 +46,9 @@ public class AIActionChainPlanner
         !IsActive ? "None" :
         state == ChainState.SprintingToSlide || state == ChainState.WaitingForSlide
             ? "Sprint -> Slide"
-            : "Jump -> Climb";
+            : state == ChainState.SprintingToVault || state == ChainState.WaitingForVault
+                ? "Sprint -> Vault"
+                : "Jump -> Climb";
 
     public string CurrentStep =>
         state == ChainState.WaitingForJump
@@ -50,7 +59,11 @@ public class AIActionChainPlanner
                     ? "Sprint"
                     : state == ChainState.WaitingForSlide
                         ? "Slide"
-                        : "None";
+                        : state == ChainState.SprintingToVault
+                            ? "Sprint"
+                            : state == ChainState.WaitingForVault
+                                ? "Vault"
+                                : "None";
 
     public float PlannedStaminaCost { get; private set; }
 
@@ -154,6 +167,12 @@ public class AIActionChainPlanner
             return UpdateSprintSlide(
                 context, actionController, characterMotor,
                 lowObstacleAhead, obstacleDistance);
+        }
+
+        if (state == ChainState.SprintingToVault ||
+            state == ChainState.WaitingForVault)
+        {
+            return UpdateSprintVault(context, actionController, characterMotor);
         }
 
         if (Time.time - chainStartTime >= ChainTimeout)
@@ -305,6 +324,150 @@ public class AIActionChainPlanner
             $"Total={totalCost:F1}");
 
         return true;
+    }
+
+
+
+    public bool TryStartSprintVault(
+        AIContext context,
+        CharacterActionController actionController,
+        CharacterMotor characterMotor,
+        ParkourTarget vaultTarget)
+    {
+        if (IsActive || context == null || actionController == null ||
+            characterMotor == null || !context.IsGrounded ||
+            context.IsExecutingAction || !vaultTarget.IsValid || stamina == null)
+        {
+            return false;
+        }
+
+        if (!actionController.TryGetActionStaminaCostPercent(
+                CharacterActionType.Vault, out float vaultCostPercent))
+        {
+            return false;
+        }
+
+        Vector3 direction = vaultTarget.TargetRotation * Vector3.forward;
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.001f)
+            return false;
+        direction.Normalize();
+
+        float speed = Mathf.Max(0.1f, characterMotor.MaxMovementSpeed);
+        float estimatedSprintTime =
+            Mathf.Max(0f, vaultTarget.ObstacleDistance - VaultTriggerDistance) / speed;
+        float estimatedSprintCost =
+            characterMotor.SprintStaminaCostPerSecond *
+            estimatedSprintTime * SprintCostSafetyFactor;
+        float vaultCost = vaultCostPercent * stamina.MaxStamina;
+        float totalCost = estimatedSprintCost + vaultCost;
+
+        PlannedStaminaCost = totalCost;
+        if (!stamina.CanConsume(totalCost))
+        {
+            if (Time.time - lastInsufficientStaminaLogTime >= 1f)
+            {
+                lastInsufficientStaminaLogTime = Time.time;
+                Debug.Log(
+                    $"AI ACTION CHAIN REJECTED | Sprint -> Vault | " +
+                    $"Required={totalCost:F1} | Available={AvailableStamina:F1}");
+            }
+
+            return false;
+        }
+
+        plannedVaultBaseCost = vaultCost;
+        vaultDirection = direction;
+        sprintVaultStartTime = Time.time;
+        state = ChainState.SprintingToVault;
+        SetMovementTowardVault(actionController);
+
+        Debug.Log(
+            $"AI ACTION CHAIN STARTED | Sprint -> Vault | " +
+            $"Distance={vaultTarget.ObstacleDistance:F2} | " +
+            $"EstimatedSprint={estimatedSprintCost:F1} | Vault={vaultCost:F1} | " +
+            $"Total={totalCost:F1}");
+
+        return true;
+    }
+
+    private bool UpdateSprintVault(
+        AIContext context,
+        CharacterActionController actionController,
+        CharacterMotor characterMotor)
+    {
+        if (Time.time - sprintVaultStartTime >= SprintVaultTimeout)
+        {
+            Cancel("Sprint -> Vault timed out");
+            return false;
+        }
+
+        if (context.IsExecutingAction)
+        {
+            if (context.CurrentParkourActionType == ParkourActionType.Vault)
+            {
+                state = ChainState.WaitingForVault;
+                return true;
+            }
+
+            Cancel($"Unexpected action interrupted Sprint -> Vault: {context.CurrentActionType}");
+            return false;
+        }
+
+        if (state == ChainState.WaitingForVault)
+        {
+            CompleteSprintVault();
+            return false;
+        }
+
+        if (!characterMotor.IsSprinting)
+        {
+            SetMovementTowardVault(actionController);
+            return true;
+        }
+
+        if (!actionController.TryFindParkourTarget(
+                ParkourActionType.Vault, vaultDirection, out ParkourTarget target))
+        {
+            Cancel("Vault opportunity is no longer valid");
+            return false;
+        }
+
+        if (target.ObstacleDistance > VaultTriggerDistance)
+        {
+            SetMovementTowardVault(actionController);
+            return true;
+        }
+
+        if (stamina == null || !stamina.CanConsume(plannedVaultBaseCost))
+        {
+            Cancel("Remaining Vault cost is no longer affordable");
+            return false;
+        }
+
+        if (!actionController.RequestParkourAction(ParkourActionType.Vault, target))
+        {
+            Cancel("Vault request was rejected by the action system");
+            return false;
+        }
+
+        state = ChainState.WaitingForVault;
+        Debug.Log("AI ACTION CHAIN STEP ACCEPTED | Vault");
+        return true;
+    }
+
+    private void SetMovementTowardVault(CharacterActionController actionController)
+    {
+        actionController.SetMovementIntent(
+            new CharacterMovementIntent(vaultDirection, true, Vector2.up));
+    }
+
+    private void CompleteSprintVault()
+    {
+        Debug.Log(
+            $"AI ACTION CHAIN COMPLETED | Sprint -> Vault | " +
+            $"PlannedCost={PlannedStaminaCost:F1}");
+        Reset();
     }
 
     private bool UpdateSprintSlide(
@@ -461,5 +624,8 @@ public class AIActionChainPlanner
         plannedClimbBaseCost = 0f;
         plannedSlideBaseCost = 0f;
         sprintSlideStartTime = 0f;
+        plannedVaultBaseCost = 0f;
+        sprintVaultStartTime = 0f;
+        vaultDirection = Vector3.zero;
     }
 }

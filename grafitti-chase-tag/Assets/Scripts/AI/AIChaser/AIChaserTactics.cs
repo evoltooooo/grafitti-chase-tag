@@ -140,10 +140,18 @@ public class AIChaserTactics
             state,
             actionController);
 
+        // A newly committed Sprint -> Slide chain owns traversal immediately.
+        if (actionChainPlanner.IsActive)
+            return;
+
         CheckVaultOpportunity(
             context,
             state,
             actionController);
+
+        // Do not allow other parkour tactics to compete with Sprint -> Vault.
+        if (actionChainPlanner.IsActive)
+            return;
 
         CheckClimbOpportunity(
             context,
@@ -225,15 +233,15 @@ public class AIChaserTactics
         if (!shouldVault)
             return;
 
-        bool vaultPerformed =
-            actionController.RequestParkourAction(
-                ParkourActionType.Vault
-            );
+        bool chainStarted =
+            actionChainPlanner.TryStartSprintVault(
+                context,
+                actionController,
+                characterMotor,
+                target);
 
-        if (!vaultPerformed)
-        {
+        if (!chainStarted)
             return;
-        }
 
         vaultStartPosition = context.Position;
         vaultWaitingForOpportunityToClear = true;

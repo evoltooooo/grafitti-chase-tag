@@ -244,15 +244,14 @@ public class AIEvaderTactics
                 out ParkourTarget target))
             return false;
 
-        bool performed = actionController.RequestParkourAction(
-            ParkourActionType.Vault, target);
-        if (!performed)
-        {
-            Debug.LogWarning(
-                $"AI EVADER VAULT REJECTED | Position={context.Position} | " +
-                $"Landing={target.LandingPosition} | Stamina={context.NormalizedStamina:F2}");
+        bool chainStarted = actionChainPlanner.TryStartSprintVault(
+            context,
+            actionController,
+            characterMotor,
+            target);
+
+        if (!chainStarted)
             return false;
-        }
 
         vaultStartPosition = context.Position;
         vaultWaitingForOpportunityToClear = true;
