@@ -244,6 +244,17 @@ public class AIEvaderTactics
                 out ParkourTarget target))
             return false;
 
+        // A safe Vault is not automatically the best escape choice.
+        // Compare its landing position against the next point on the current
+        // NavMesh route so optional parkour does not interrupt a better escape.
+        if (hasThreat && movement.HasNavigationPath &&
+            !IsVaultBetterThanCurrentRoute(
+                context.Position, movement.CurrentWaypoint,
+                target.LandingPosition, threatPosition))
+        {
+            return false;
+        }
+
         bool chainStarted = actionChainPlanner.TryStartSprintVault(
             context,
             actionController,
@@ -257,6 +268,40 @@ public class AIEvaderTactics
         vaultWaitingForOpportunityToClear = true;
         vaultCooldownTimer = VaultCooldown;
         return true;
+    }
+
+
+    private static bool IsVaultBetterThanCurrentRoute(
+        Vector3 currentPosition,
+        Vector3 currentWaypoint,
+        Vector3 vaultLanding,
+        Vector3 threatPosition)
+    {
+        Vector3 routeDirection = currentWaypoint - currentPosition;
+        routeDirection.y = 0f;
+
+        // If the waypoint is effectively at the AI's feet, there is no useful
+        // normal-route comparison to make; retain the existing Vault checks.
+        if (routeDirection.sqrMagnitude < 0.25f)
+            return true;
+
+        float routeThreatDistance = HorizontalDistance(
+            currentWaypoint, threatPosition);
+        float vaultThreatDistance = HorizontalDistance(
+            vaultLanding, threatPosition);
+
+        // Require a modest advantage so a tiny predicted gain does not trigger
+        // an action chain that interrupts ordinary escape movement.
+        const float MinimumVaultAdvantage = 0.5f;
+        return vaultThreatDistance >=
+            routeThreatDistance + MinimumVaultAdvantage;
+    }
+
+    private static float HorizontalDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0f;
+        b.y = 0f;
+        return Vector3.Distance(a, b);
     }
 
     public void Update(
