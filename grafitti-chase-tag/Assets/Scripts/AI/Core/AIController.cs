@@ -67,6 +67,7 @@ public class AIController : MonoBehaviour
     private AIChaserController chaserController;
     private AIEvaderController evaderController;
     private AITokenEvaluator tokenEvaluator;
+    private AIActionChainPlanner actionChainPlanner;
 
     // Shared post-Climb recovery state. Both AI roles use the same handling
     // so neither can keep following a stale route after changing elevation.
@@ -92,6 +93,7 @@ public class AIController : MonoBehaviour
 
         context = new AIContext();
         tokenEvaluator = new AITokenEvaluator();
+        actionChainPlanner = new AIActionChainPlanner(characterStamina);
 
         chaserController = new AIChaserController(
             characterMotor,
@@ -108,7 +110,8 @@ public class AIController : MonoBehaviour
             slideDetectionDistance,
             slideLowDetectionHeight,
             slideHighDetectionHeight,
-            slideObstacleMask
+            slideObstacleMask,
+            actionChainPlanner
         );
 
         evaderController = new AIEvaderController(
@@ -123,7 +126,8 @@ public class AIController : MonoBehaviour
             transform,
             dropLandingMask,
             maximumEvaderDropHeight,
-            dropApproachDistance
+            dropApproachDistance,
+            actionChainPlanner
         );
 
         // If AIController has an Inspector-assigned opponent, synchronize it.
@@ -438,6 +442,9 @@ public class AIController : MonoBehaviour
 
         if (tokenEvaluator != null)
             tokenEvaluator.ResetForNewRound();
+
+        if (actionChainPlanner != null)
+            actionChainPlanner.ResetForNewRound();
 
         if (context != null)
             context.ResetForNewRound();

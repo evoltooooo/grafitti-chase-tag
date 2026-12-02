@@ -17,7 +17,8 @@ public class AIEvaderController
         Transform selfTransform,
         LayerMask dropLandingMask,
         float maximumDropHeight,
-        float dropApproachDistance)
+        float dropApproachDistance,
+        AIActionChainPlanner actionChainPlanner)
     {
         AISteering steering = new AISteering();
         AINavigation navigation = new AINavigation();
@@ -55,7 +56,8 @@ public class AIEvaderController
             slideDetectionDistance,
             slideLowDetectionHeight,
             slideHighDetectionHeight,
-            slideObstacleMask);
+            slideObstacleMask,
+            actionChainPlanner);
     }
 
     public void Update(

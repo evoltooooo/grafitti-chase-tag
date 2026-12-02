@@ -1,0 +1,308 @@
+using UnityEngine;
+
+public class AIActionChainPlanner
+{
+    private enum ChainState
+    {
+        None,
+        WaitingForJump,
+        WaitingForClimb
+    }
+
+    private readonly CharacterStamina stamina;
+
+    private ChainState state;
+    private Vector3 climbInteractionPosition;
+
+    private bool jumpActionObserved;
+    private bool climbActionObserved;
+
+    private float chainStartTime;
+    private float lastClimbCheckTime;
+    private float lastInsufficientStaminaLogTime;
+    private float plannedClimbBaseCost;
+
+    private const float JumpToClimbTimeout = 1.5f;
+    private const float ChainTimeout = 3f;
+    private const float ClimbCheckInterval = 0.05f;
+
+    public bool IsActive => state != ChainState.None;
+
+    public string CurrentChain =>
+        IsActive ? "Jump -> Climb" : "None";
+
+    public string CurrentStep =>
+        state == ChainState.WaitingForJump
+            ? "Jump"
+            : state == ChainState.WaitingForClimb
+                ? "Climb"
+                : "None";
+
+    public float PlannedStaminaCost { get; private set; }
+
+    public float AvailableStamina =>
+        stamina != null ? stamina.CurrentStamina : 0f;
+
+    public AIActionChainPlanner(CharacterStamina stamina)
+    {
+        this.stamina = stamina;
+    }
+
+    public bool TryStartJumpClimb(
+        AIContext context,
+        CharacterActionController actionController,
+        ParkourTarget climbTarget)
+    {
+        if (IsActive ||
+            context == null ||
+            actionController == null ||
+            !context.IsGrounded ||
+            context.IsExecutingAction ||
+            !climbTarget.IsValid)
+        {
+            return false;
+        }
+
+        if (!TryCalculateJumpClimbCost(
+                actionController,
+                out float totalCost))
+        {
+            Debug.LogWarning(
+                "AI ACTION CHAIN REJECTED | Jump -> Climb | " +
+                "Could not retrieve configured action costs.");
+            return false;
+        }
+
+        PlannedStaminaCost = totalCost;
+        float availableBeforeStart = AvailableStamina;
+
+        if (stamina == null || !stamina.CanConsume(totalCost))
+        {
+            if (Time.time - lastInsufficientStaminaLogTime >= 1f)
+            {
+                lastInsufficientStaminaLogTime = Time.time;
+
+                Debug.Log(
+                    $"AI ACTION CHAIN REJECTED | Jump -> Climb | " +
+                    $"Required={totalCost:F1} | " +
+                    $"Available={AvailableStamina:F1}");
+            }
+
+            return false;
+        }
+
+        if (!actionController.TryGetActionStaminaCostPercent(
+                CharacterActionType.Climb,
+                out float climbCostPercent))
+        {
+            return false;
+        }
+
+        plannedClimbBaseCost =
+            climbCostPercent * stamina.MaxStamina;
+
+        if (!actionController.RequestJump())
+            return false;
+
+        state = ChainState.WaitingForJump;
+        climbInteractionPosition = climbTarget.InteractionPosition;
+
+        jumpActionObserved = false;
+        climbActionObserved = false;
+
+        chainStartTime = Time.time;
+        lastClimbCheckTime = 0f;
+
+        // Stop sprint consumption immediately while the committed chain runs.
+        SetMovementTowardClimb(context, actionController);
+
+        Debug.Log(
+            $"AI ACTION CHAIN STARTED | Jump -> Climb | " +
+            $"BaseRequired={PlannedStaminaCost:F1} | " +
+            $"AvailableBeforeStart={availableBeforeStart:F1}");
+
+        return true;
+    }
+
+    public bool Update(
+        AIContext context,
+        CharacterActionController actionController)
+    {
+        if (!IsActive)
+            return false;
+
+        if (Time.time - chainStartTime >= ChainTimeout)
+        {
+            Cancel("Chain execution timed out");
+            return false;
+        }
+
+        if (context.IsExecutingAction)
+        {
+            if (context.CurrentActionType == CharacterActionType.Jump)
+            {
+                jumpActionObserved = true;
+                state = ChainState.WaitingForJump;
+                SetMovementTowardClimb(context, actionController);
+                return true;
+            }
+
+            if (context.CurrentParkourActionType == ParkourActionType.Climb)
+            {
+                climbActionObserved = true;
+                state = ChainState.WaitingForClimb;
+                return true;
+            }
+
+            Cancel(
+                $"Unexpected action interrupted chain: {context.CurrentActionType}");
+            return false;
+        }
+
+        if (climbActionObserved)
+        {
+            Complete();
+            return false;
+        }
+
+        if (!jumpActionObserved)
+        {
+            if (Time.time - chainStartTime >= 0.6f)
+            {
+                Cancel("Jump action did not start");
+                return false;
+            }
+
+            return true;
+        }
+
+        if (context.IsGrounded)
+        {
+            if (Time.time - chainStartTime >= JumpToClimbTimeout)
+            {
+                Cancel("Jump did not reach the Climb approach");
+                return false;
+            }
+
+            SetMovementTowardClimb(context, actionController);
+            return true;
+        }
+
+        SetMovementTowardClimb(context, actionController);
+
+        if (Time.time - lastClimbCheckTime < ClimbCheckInterval)
+            return true;
+
+        lastClimbCheckTime = Time.time;
+
+        if (!actionController.TryFindParkourTarget(
+                ParkourActionType.Climb,
+                out ParkourTarget target))
+        {
+            return true;
+        }
+
+        climbInteractionPosition = target.InteractionPosition;
+
+        // Recheck the remaining step in case a temporary cost modifier
+        // changed while the Jump action was executing.
+        if (stamina == null ||
+            !stamina.CanConsume(plannedClimbBaseCost))
+        {
+            Cancel("Remaining Climb cost is no longer affordable");
+            return false;
+        }
+
+        if (actionController.RequestParkourAction(
+                ParkourActionType.Climb,
+                target))
+        {
+            state = ChainState.WaitingForClimb;
+            Debug.Log("AI ACTION CHAIN STEP ACCEPTED | Climb");
+        }
+
+        return true;
+    }
+
+    private bool TryCalculateJumpClimbCost(
+        CharacterActionController actionController,
+        out float totalCost)
+    {
+        totalCost = 0f;
+
+        if (stamina == null ||
+            !actionController.TryGetActionStaminaCostPercent(
+                CharacterActionType.Jump,
+                out float jumpCostPercent) ||
+            !actionController.TryGetActionStaminaCostPercent(
+                CharacterActionType.Climb,
+                out float climbCostPercent))
+        {
+            return false;
+        }
+
+        totalCost =
+            (jumpCostPercent + climbCostPercent) *
+            stamina.MaxStamina;
+
+        return true;
+    }
+
+    private void SetMovementTowardClimb(
+        AIContext context,
+        CharacterActionController actionController)
+    {
+        Vector3 direction =
+            climbInteractionPosition - context.Position;
+
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude <= 0.001f)
+            return;
+
+        direction.Normalize();
+
+        actionController.SetMovementIntent(
+            new CharacterMovementIntent(
+                direction,
+                false,
+                Vector2.up));
+    }
+
+    private void Complete()
+    {
+        Debug.Log(
+            $"AI ACTION CHAIN COMPLETED | Jump -> Climb | " +
+            $"PlannedCost={PlannedStaminaCost:F1}");
+
+        Reset();
+    }
+
+    private void Cancel(string reason)
+    {
+        Debug.LogWarning(
+            $"AI ACTION CHAIN CANCELLED | Jump -> Climb | {reason}");
+
+        Reset();
+    }
+
+    public void ResetForNewRound()
+    {
+        Reset();
+        lastInsufficientStaminaLogTime = 0f;
+    }
+
+    private void Reset()
+    {
+        state = ChainState.None;
+        climbInteractionPosition = Vector3.zero;
+
+        jumpActionObserved = false;
+        climbActionObserved = false;
+
+        chainStartTime = 0f;
+        lastClimbCheckTime = 0f;
+        PlannedStaminaCost = 0f;
+        plannedClimbBaseCost = 0f;
+    }
+}

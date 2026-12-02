@@ -53,6 +53,20 @@ public class CharacterActionResolver : MonoBehaviour
         return true;
     }
 
+    public bool TryGetActionData(
+        CharacterActionType actionType,
+        out CharacterActionData actionData)
+    {
+        actionData = null;
+
+        if (actionLibrary == null)
+            return false;
+
+        return actionLibrary.TryGetActionData(
+            actionType,
+            out actionData);
+    }
+
     public bool TryResolveParkourAction(
         ParkourActionType parkourActionType,
         out ParkourActionData actionData)

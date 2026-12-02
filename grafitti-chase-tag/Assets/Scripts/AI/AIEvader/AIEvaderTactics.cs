@@ -5,6 +5,7 @@ public class AIEvaderTactics
     private readonly CharacterMotor characterMotor;
     private readonly AISlideOpportunity slideOpportunity;
     private readonly AIEvaderMovement movement;
+    private readonly AIActionChainPlanner actionChainPlanner;
 
     private readonly float slideCooldown;
     private float slideCooldownTimer;
@@ -14,8 +15,6 @@ public class AIEvaderTactics
     private readonly CharacterController characterController;
 
     private float climbCheckTimer;
-    private float climbDebugTimer;
-    private float climbRetryLockoutTimer;
 
     // VAULT
     private float vaultCheckTimer;
@@ -26,27 +25,9 @@ public class AIEvaderTactics
     private const float VaultCooldown = 0.9f;
     private const float VaultClearanceDistance = 2f;
 
-    private const float ClimbRetryLockoutDuration = 1.0f;
     private const float ClimbCheckInterval = 0.05f;
 
-    private const float JumpAscentThreshold = 0.1f;
-    private const float JumpStartTimeout = 1.5f;
 
-    private bool climbTraversalArmed;
-    private float climbTraversalStartTime;
-
-    private bool climbRequestPending;
-    private bool climbActionObservedExecuting;
-
-    private Vector3 climbApproachPosition;
-
-    private Vector3 climbTakeoffPosition;
-
-    private const float ClimbTakeoffDistance = 0.8f;
-    private const float ClimbTakeoffTolerance = 0.25f;
-
-    private float climbRequestAcceptedTime;
-    private const float ClimbRequestStartTimeout = 0.5f;
 
     private float partialEndpointWaitTimer;
     private const float PartialEndpointClimbSearchTimeout = 0.9f;
@@ -60,10 +41,12 @@ public class AIEvaderTactics
         float slideDetectionDistance,
         float slideLowDetectionHeight,
         float slideHighDetectionHeight,
-        LayerMask slideObstacleMask)
+        LayerMask slideObstacleMask,
+        AIActionChainPlanner actionChainPlanner)
     {
         this.characterMotor = characterMotor;
         this.movement = movement;
+        this.actionChainPlanner = actionChainPlanner;
         this.slideCooldown = slideCooldown;
         selfTransform = characterMotor != null ? characterMotor.transform : null;
         characterController = characterMotor != null
@@ -95,33 +78,25 @@ public class AIEvaderTactics
     {
         slideCooldownTimer -= Time.deltaTime;
         climbCheckTimer -= Time.deltaTime;
-        climbRetryLockoutTimer -= Time.deltaTime;
-        climbDebugTimer -= Time.deltaTime;
         vaultCheckTimer -= Time.deltaTime;
         vaultCooldownTimer -= Time.deltaTime;
     }
+
+    private const float ClimbTakeoffDistance = 0.8f;
+    private const float ClimbTakeoffTolerance = 0.25f;
 
     private bool CheckPartialPathJump(
         AIContext context,
         CharacterActionController actionController)
     {
-        if (climbTraversalArmed || climbRequestPending)
-            return false;
-
         if (!context.IsGrounded ||
             context.IsExecutingAction ||
-            context.IsStaminaEmpty)
+            !movement.IsPartialNavigationPath ||
+            !movement.ReachedPartialPathEnd ||
+            !movement.HasPartialPathEndpoint)
         {
             return false;
         }
-
-        if (climbRetryLockoutTimer > 0f)
-            return false;
-
-        if (!movement.IsPartialNavigationPath ||
-            !movement.ReachedPartialPathEnd ||
-            !movement.HasPartialPathEndpoint)
-            return false;
 
         if (climbCheckTimer > 0f)
             return false;
@@ -178,149 +153,47 @@ public class AIEvaderTactics
 
             if (landingThreatDistance <
                 currentThreatDistance + MinimumClimbEscapeGain)
+            {
                 return false;
+            }
         }
 
-        bool hasPartialEndpoint = movement.HasPartialPathEndpoint;
-        bool reachedPartialEnd = movement.ReachedPartialPathEnd;
-
-        Vector3 toClimbTarget =
+        Vector3 directionToWall =
             target.InteractionPosition - context.Position;
 
-        Vector3 horizontalToClimbTarget = toClimbTarget;
-        horizontalToClimbTarget.y = 0f;
+        directionToWall.y = 0f;
 
-        float distanceToPartialEndpoint = hasPartialEndpoint
-            ? Vector3.Distance(
-                context.Position,
-                movement.PartialPathEndpoint)
-            : -1f;
-
-        float distanceToWaypoint = movement.HasNavigationPath
-            ? Vector3.Distance(
-                context.Position,
-                movement.CurrentWaypoint)
-            : -1f;
-
-        if (climbDebugTimer <= 0f)
-        {
-            climbDebugTimer = 0.5f;
-
-        }
-
-            Vector3 directionToWall =
-                target.InteractionPosition - context.Position;
-
-            directionToWall.y = 0f;
-
-            if (directionToWall.sqrMagnitude < 0.001f)
-                return false;
-
-            directionToWall.Normalize();
-
-            climbTakeoffPosition =
-                target.InteractionPosition -
-                directionToWall * ClimbTakeoffDistance;
-
-            climbTakeoffPosition.y = context.Position.y;
-
-            float distanceToTakeoff = Vector3.Distance(
-                context.Position,
-                climbTakeoffPosition);
-
-            if (distanceToTakeoff > ClimbTakeoffTolerance)
-            {
-                movement.SetMovementTowardPosition(
-                    context.Position,
-                    climbTakeoffPosition,
-                    actionController);
-
-
-                return true;
-            }
-
-            climbApproachPosition = target.InteractionPosition;
-
-            bool jumpPerformed = actionController.RequestJump();
-
-
-        if (!jumpPerformed)
+        if (directionToWall.sqrMagnitude < 0.001f)
             return false;
 
-        climbTraversalArmed = true;
-        climbTraversalStartTime = Time.time;
-        climbApproachPosition = target.InteractionPosition;
+        directionToWall.Normalize();
 
-        // Prevent immediate repeated Jump requests if the attempt times out.
-        climbRetryLockoutTimer = ClimbRetryLockoutDuration;
+        Vector3 takeoffPosition =
+            target.InteractionPosition -
+            directionToWall * ClimbTakeoffDistance;
 
-        return true;
-    }
+        takeoffPosition.y = context.Position.y;
 
-    private bool CheckClimbOpportunity(
-        AIContext context,
-        CharacterActionController actionController)
-    {
-        if (!climbTraversalArmed)
-        {
-            return false;
-        }
-
-        if (climbRequestPending)
-        {
-            return false;
-        }
-
-        // Keep the jump directed toward the wall instead of
-        // following an unrelated escape-route waypoint.
-        movement.SetMovementTowardPosition(
+        float distanceToTakeoff = Vector3.Distance(
             context.Position,
-            climbApproachPosition,
-            actionController);
+            takeoffPosition);
 
-        if (context.IsGrounded ||
-            context.Velocity.y <= JumpAscentThreshold)
+        if (distanceToTakeoff > ClimbTakeoffTolerance)
         {
-            return false;
+            movement.SetMovementTowardPosition(
+                context.Position,
+                takeoffPosition,
+                actionController);
+
+            return true;
         }
 
-        if (climbCheckTimer > 0f)
-        {
-            return false;
-        }
-
-        climbCheckTimer = ClimbCheckInterval;
-
-        if (context.IsExecutingAction &&
-            context.CurrentActionType != CharacterActionType.Jump)
-        {
-            return false;
-        }
-
-        if (context.IsStaminaEmpty)
-        {
-            return false;
-        }
-
-        if (!parkourOpportunity.TryFindClimb(
-                actionController,
-                out ParkourTarget target))
-        {
-            return false;
-        }
-
-        bool performed = actionController.RequestParkourAction(
-            ParkourActionType.Climb);
-
-        if (!performed)
-            return false;
-
-        climbRetryLockoutTimer = ClimbRetryLockoutDuration;
-        climbRequestPending = true;
-        climbActionObservedExecuting = false;
-        climbRequestAcceptedTime = Time.time;
-
-        return true;
+        // The shared planner validates the combined Jump + Climb cost before
+        // spending stamina on the first action.
+        return actionChainPlanner.TryStartJumpClimb(
+            context,
+            actionController,
+            target);
     }
 
     private bool CheckVaultOpportunity(
@@ -391,59 +264,15 @@ public class AIEvaderTactics
         bool wantsToSprint,
         bool isApproachingFinalCorner)
     {
-        // Cancel a traversal attempt that never produces a climb.
-        if (climbTraversalArmed &&
-            !climbRequestPending &&
-            Time.time - climbTraversalStartTime > JumpStartTimeout)
-        {
-
-            climbTraversalArmed = false;
-        }
-
-        if (climbRequestPending &&
-            !climbActionObservedExecuting &&
-            Time.time - climbRequestAcceptedTime >= ClimbRequestStartTimeout)
-        {
-
-            climbRequestPending = false;
-            climbTraversalArmed = false;
-            climbActionObservedExecuting = false;
-            climbRetryLockoutTimer = ClimbRetryLockoutDuration;
-        }
-
-        if (climbRequestPending)
-        {
-            if (context.IsExecutingAction)
-            {
-                climbActionObservedExecuting = true;
-            }
-            else if (climbActionObservedExecuting)
-            {
-                // The requested action started and has now ended.
-                climbRequestPending = false;
-                climbActionObservedExecuting = false;
-                climbTraversalArmed = false;
-
-            }
-        }
-
-        // Vaults can be detected on both complete and partial routes.
-        // Previously the Evader only searched for Climb after reaching a
-        // partial-path endpoint, so nearby Vault opportunities were ignored.
-        if (CheckVaultOpportunity(context, actionController))
+        // A committed Jump -> Climb chain owns traversal until completion
+        // or cancellation. Do not allow Vault/Slide checks to interrupt it.
+        if (actionChainPlanner.Update(context, actionController))
             return;
 
+        // A partial upward route has a specific traversal objective.
+        // Resolve its Jump -> Climb plan before considering optional Vaults.
         if (movement.ReachedPartialPathEnd)
         {
-            // Once the jump-to-climb sequence has started, keep servicing
-            // it instead of allowing the partial-endpoint search timer to
-            // expire underneath the active traversal.
-            if (climbTraversalArmed || climbRequestPending)
-            {
-                CheckClimbOpportunity(context, actionController);
-                return;
-            }
-
             if (CheckPartialPathJump(context, actionController))
             {
                 partialEndpointWaitTimer = 0f;
@@ -464,7 +293,9 @@ public class AIEvaderTactics
 
         partialEndpointWaitTimer = 0f;
 
-        if (CheckClimbOpportunity(context, actionController))
+        // Vaults can be detected on complete routes when no climb traversal
+        // is currently required.
+        if (CheckVaultOpportunity(context, actionController))
             return;
 
         // Full-arena awareness: Slide eligibility must not depend on a
@@ -510,21 +341,8 @@ public class AIEvaderTactics
         vaultWaitingForOpportunityToClear = false;
         vaultStartPosition = Vector3.zero;
 
-        // Climb checks and retry timers
+        // Climb checks
         climbCheckTimer = 0f;
-        climbDebugTimer = 0f;
-        climbRetryLockoutTimer = 0f;
-
-        // Climb traversal state
-        climbTraversalArmed = false;
-        climbTraversalStartTime = 0f;
-
-        climbRequestPending = false;
-        climbActionObservedExecuting = false;
-
-        climbApproachPosition = Vector3.zero;
-        climbTakeoffPosition = Vector3.zero;
-        climbRequestAcceptedTime = 0f;
         partialEndpointWaitTimer = 0f;
 
     }

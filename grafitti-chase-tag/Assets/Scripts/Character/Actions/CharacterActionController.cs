@@ -184,6 +184,25 @@ public class CharacterActionController : MonoBehaviour
         interactionResolver.TryResolveInteraction();
     }
 
+    public bool TryGetActionStaminaCostPercent(
+        CharacterActionType actionType,
+        out float costPercent)
+    {
+        costPercent = 0f;
+
+        if (actionResolver == null ||
+            !actionResolver.TryGetActionData(
+                actionType,
+                out CharacterActionData actionData) ||
+            actionData == null)
+        {
+            return false;
+        }
+
+        costPercent = actionData.staminaCostPercent;
+        return true;
+    }
+
     public bool RequestJump()
     {
         return RequestAction(

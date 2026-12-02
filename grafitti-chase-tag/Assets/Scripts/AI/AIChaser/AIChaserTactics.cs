@@ -6,6 +6,7 @@ public class AIChaserTactics
     private readonly AIParkourOpportunity parkourOpportunity;
     private readonly AIChaserParkourDecision parkourDecision;
     private readonly AISlideOpportunity slideOpportunity;
+    private readonly AIActionChainPlanner actionChainPlanner;
 
     private float parkourCheckTimer;
     private readonly float parkourCheckInterval;
@@ -27,7 +28,6 @@ public class AIChaserTactics
     private const float ClimbCheckInterval = 0.15f;
     private bool upwardClimbAttempt;
     private bool upwardClimbHandled;
-    private bool upwardClimbJumpRequested;
 
     // TICTAC
     private float ticTacCooldownTimer;
@@ -44,10 +44,12 @@ public class AIChaserTactics
         float slideDetectionDistance,
         float slideLowDetectionHeight,
         float slideHighDetectionHeight,
-        LayerMask slideObstacleMask)
+        LayerMask slideObstacleMask,
+        AIActionChainPlanner actionChainPlanner)
     {
         this.characterMotor = characterMotor;
         this.slideCooldown = slideCooldown;
+        this.actionChainPlanner = actionChainPlanner;
 
         parkourOpportunity = new AIParkourOpportunity();
         parkourDecision = new AIChaserParkourDecision();
@@ -79,23 +81,15 @@ public class AIChaserTactics
         bool reachedPartialPathEnd,
         bool isAscendingPartialPath)
     {
-        CheckSlideOpportunity(
-            context,
-            state,
-            actionController
-        );
-
-        CheckVaultOpportunity(
-            context,
-            state,
-            actionController
-        );
+        // Continue a committed Jump -> Climb chain before considering
+        // any unrelated parkour opportunity.
+        if (actionChainPlanner.Update(context, actionController))
+            return;
 
         if (!isAscendingPartialPath)
         {
             upwardClimbHandled = false;
             upwardClimbAttempt = false;
-            upwardClimbJumpRequested = false;
         }
 
         if (isAscendingPartialPath &&
@@ -109,40 +103,53 @@ public class AIChaserTactics
         {
             if (context.IsGrounded)
             {
-                CheckUpwardClimbApproach(
-                    context,
-                    actionController
-                );
+                if (climbCheckTimer <= 0f)
+                {
+                    climbCheckTimer = ClimbCheckInterval;
+
+                    if (parkourOpportunity.TryFindClimb(
+                            actionController,
+                            out ParkourTarget climbTarget))
+                    {
+                        actionChainPlanner.TryStartJumpClimb(
+                            context,
+                            actionController,
+                            climbTarget);
+                    }
+                }
 
                 return;
             }
 
-            upwardClimbJumpRequested = false;
-
             bool climbPerformed =
                 CheckClimbOpportunity(
                     context,
-                    actionController
-                );
+                    actionController);
 
             if (climbPerformed)
-            {
                 upwardClimbAttempt = false;
-            }
 
             return;
         }
 
+        CheckSlideOpportunity(
+            context,
+            state,
+            actionController);
+
+        CheckVaultOpportunity(
+            context,
+            state,
+            actionController);
+
         CheckClimbOpportunity(
             context,
-            actionController
-        );
+            actionController);
 
         CheckTicTacOpportunity(
             context,
             state,
-            actionController
-        );
+            actionController);
     }
 
     public bool UpdateSlideDetection(AIContext context)
@@ -312,30 +319,6 @@ public class AIChaserTactics
         return true;
     }
 
-    private void CheckUpwardClimbApproach(
-        AIContext context,
-        CharacterActionController actionController)
-    {
-        if (context.IsExecutingAction)
-            return;
-
-        if (!context.IsGrounded)
-            return;
-
-        // Do not request another jump while waiting
-        // for the previous jump request to take effect.
-        if (upwardClimbJumpRequested)
-            return;
-
-        bool jumpPerformed =
-            actionController.RequestJump();
-
-        if (!jumpPerformed)
-            return;
-
-        upwardClimbJumpRequested = true;
-    }
-
     private void CheckClimbAtPartialPath(
         AIContext context,
         CharacterActionController actionController)
@@ -480,7 +463,6 @@ public class AIChaserTactics
         climbCheckTimer = 0f;
         upwardClimbAttempt = false;
         upwardClimbHandled = false;
-        upwardClimbJumpRequested = false;
 
         // TicTac
         ticTacCooldownTimer = 0f;

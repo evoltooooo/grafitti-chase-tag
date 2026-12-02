@@ -27,7 +27,8 @@ public class AIChaserController
         float slideDetectionDistance,
         float slideLowDetectionHeight,
         float slideHighDetectionHeight,
-        LayerMask slideObstacleMask)
+        LayerMask slideObstacleMask,
+        AIActionChainPlanner actionChainPlanner)
     {
         this.characterMotor = characterMotor;
         this.tagDetector = tagDetector;
@@ -86,7 +87,8 @@ public class AIChaserController
             slideDetectionDistance,
             slideLowDetectionHeight,
             slideHighDetectionHeight,
-            slideObstacleMask
+            slideObstacleMask,
+            actionChainPlanner
         );
     }
 
