@@ -12,11 +12,13 @@ public class AINavigation
     private int currentCornerIndex;
 
     private const float StartSampleRadius = 2f;
-    private const float DestinationSampleRadius = 2f;
+    private const float DestinationSampleRadius = 1.25f;
 
-    // A sample that is substantially above/below the requested point
-    // is likely to have snapped to a different floor.
+    // Keep the AI's own sample on its current floor. The destination scan
+    // separately searches nearby platform heights for the Player's floor.
     private const float MaximumVerticalSampleOffset = 1.5f;
+    private const float DestinationVerticalScanRange = 4f;
+    private const float DestinationVerticalScanStep = 1f;
 
     public bool HasPath { get; private set; }
     public bool IsPartialPath { get; private set; }
@@ -62,32 +64,15 @@ public class AINavigation
             return false;
         }
 
-        if (!TrySampleOnExpectedFloor(
+        if (!TryFindReachableDestination(
+                startHit.position,
                 destination,
-                DestinationSampleRadius,
-                out NavMeshHit destinationHit))
-        {
-            return false;
-        }
-
-        path.ClearCorners();
-
-        bool pathCalculated = NavMesh.CalculatePath(
-            startHit.position,
-            destinationHit.position,
-            NavMesh.AllAreas,
-            path);
-
-        if (!pathCalculated ||
-            path.status == NavMeshPathStatus.PathInvalid)
+                out Vector3[] calculatedCorners,
+                out bool isPartialPath))
         {
             ResetPathState();
             return false;
         }
-
-        // NavMeshPath.corners returns an array. Retrieve it once for this
-        // build and retain it for waypoint traversal.
-        Vector3[] calculatedCorners = path.corners;
 
         if (calculatedCorners == null ||
             calculatedCorners.Length < 2)
@@ -96,8 +81,7 @@ public class AINavigation
             return false;
         }
 
-        IsPartialPath =
-            path.status == NavMeshPathStatus.PathPartial;
+        IsPartialPath = isPartialPath;
 
         PartialPathEndpoint = IsPartialPath
             ? calculatedCorners[calculatedCorners.Length - 1]
@@ -112,6 +96,180 @@ public class AINavigation
         HasPath = true;
 
         return true;
+    }
+
+    private bool TryFindReachableDestination(
+        Vector3 startPosition,
+        Vector3 requestedDestination,
+        out Vector3[] selectedCorners,
+        out bool selectedPathIsPartial)
+    {
+        selectedCorners = null;
+        selectedPathIsPartial = false;
+
+        Vector3[] bestPartialCorners = null;
+        float bestPartialScore = float.PositiveInfinity;
+
+        Vector3[] bestCompleteCorners = null;
+        float bestCompleteScore = float.PositiveInfinity;
+
+        Vector3[] testedPositions = new Vector3[9];
+        int testedPositionCount = 0;
+
+        int scanSteps = Mathf.CeilToInt(
+            DestinationVerticalScanRange / DestinationVerticalScanStep);
+
+        for (int step = 0; step <= scanSteps; step++)
+        {
+            if (step == 0)
+            {
+                EvaluateDestinationProbe(
+                    startPosition,
+                    requestedDestination,
+                    requestedDestination,
+                    testedPositions,
+                    ref testedPositionCount,
+                    ref bestCompleteCorners,
+                    ref bestCompleteScore,
+                    ref bestPartialCorners,
+                    ref bestPartialScore);
+
+                continue;
+            }
+
+            float verticalOffset = step * DestinationVerticalScanStep;
+
+            EvaluateDestinationProbe(
+                startPosition,
+                requestedDestination,
+                requestedDestination + Vector3.up * verticalOffset,
+                testedPositions,
+                ref testedPositionCount,
+                ref bestCompleteCorners,
+                ref bestCompleteScore,
+                ref bestPartialCorners,
+                ref bestPartialScore);
+
+            EvaluateDestinationProbe(
+                startPosition,
+                requestedDestination,
+                requestedDestination - Vector3.up * verticalOffset,
+                testedPositions,
+                ref testedPositionCount,
+                ref bestCompleteCorners,
+                ref bestCompleteScore,
+                ref bestPartialCorners,
+                ref bestPartialScore);
+        }
+
+        // Prefer a complete route to the closest matching platform.
+        if (bestCompleteCorners != null)
+        {
+            selectedCorners = bestCompleteCorners;
+            selectedPathIsPartial = false;
+            return true;
+        }
+
+        // Preserve the existing partial-path traversal behavior, but do not
+        // let a partial route silently select a different floor.
+        if (bestPartialCorners != null)
+        {
+            selectedCorners = bestPartialCorners;
+            selectedPathIsPartial = true;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void EvaluateDestinationProbe(
+        Vector3 startPosition,
+        Vector3 requestedDestination,
+        Vector3 probePosition,
+        Vector3[] testedPositions,
+        ref int testedPositionCount,
+        ref Vector3[] bestCompleteCorners,
+        ref float bestCompleteScore,
+        ref Vector3[] bestPartialCorners,
+        ref float bestPartialScore)
+    {
+        if (!NavMesh.SamplePosition(
+                probePosition,
+                out NavMeshHit candidateHit,
+                DestinationSampleRadius,
+                NavMesh.AllAreas))
+        {
+            return;
+        }
+
+        for (int i = 0; i < testedPositionCount; i++)
+        {
+            if (Vector3.SqrMagnitude(
+                    testedPositions[i] - candidateHit.position) < 0.01f)
+            {
+                return;
+            }
+        }
+
+        if (testedPositionCount < testedPositions.Length)
+        {
+            testedPositions[testedPositionCount] = candidateHit.position;
+            testedPositionCount++;
+        }
+
+        float verticalOffset =
+            Mathf.Abs(candidateHit.position.y - requestedDestination.y);
+
+        float horizontalOffset = Vector2.Distance(
+            new Vector2(candidateHit.position.x, candidateHit.position.z),
+            new Vector2(requestedDestination.x, requestedDestination.z));
+
+        if (horizontalOffset > DestinationSampleRadius + 0.05f)
+            return;
+
+        // Vertical proximity is weighted more heavily so a lower floor
+        // beneath the Player is not preferred over the actual platform.
+        float score = verticalOffset * 10f + horizontalOffset;
+
+        path.ClearCorners();
+
+        bool pathCalculated = NavMesh.CalculatePath(
+            startPosition,
+            candidateHit.position,
+            NavMesh.AllAreas,
+            path);
+
+        if (!pathCalculated ||
+            path.status == NavMeshPathStatus.PathInvalid)
+        {
+            return;
+        }
+
+        Vector3[] candidateCorners = path.corners;
+
+        if (candidateCorners == null ||
+            candidateCorners.Length < 2)
+        {
+            return;
+        }
+
+        if (path.status == NavMeshPathStatus.PathComplete)
+        {
+            if (score < bestCompleteScore)
+            {
+                bestCompleteScore = score;
+                bestCompleteCorners = candidateCorners;
+            }
+
+            return;
+        }
+
+        if (verticalOffset <= MaximumVerticalSampleOffset &&
+            score < bestPartialScore)
+        {
+            bestPartialScore = score;
+            bestPartialCorners = candidateCorners;
+        }
     }
 
     private bool TrySampleOnExpectedFloor(
