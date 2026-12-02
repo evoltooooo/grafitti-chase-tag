@@ -115,7 +115,7 @@ public class AIChaser
         return isAscendingPartialPath;
     }
 
-    
+
     private void UpdatePursue(
         AIContext context,
         CharacterActionController actionController,
@@ -126,7 +126,7 @@ public class AIChaser
                 context,
                 AIChaserState.Pursue
             );
-        
+
         bool sprint =
             movement.ShouldSprint(
                 context,
@@ -302,7 +302,7 @@ public class AIChaser
 
         bool waypointUpdated =
             navigation.UpdateWaypoint(context.Position);
-        
+
         if (state == AIChaserState.Search)
         {
             navigation.DrawDebugPath(
@@ -362,7 +362,7 @@ public class AIChaser
 
                     return;
                 }
-                
+
                 if (!targetIsAbove && !targetIsBelow)
                 {
                     // Rebuild from the AI's current position.
@@ -405,7 +405,7 @@ public class AIChaser
                 navigation.CurrentWaypoint,
                 sprint
             );
-        
+
         if (context.OpponentVisible)
         {
             Vector3 lookDirection =

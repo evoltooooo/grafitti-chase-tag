@@ -21,7 +21,7 @@ public class PoleSpinAnimationController : MonoBehaviour
     [SerializeField] private string poleSpinStateName = "PoleSpin";
 
     private bool controllingPoleSpin;
-    
+
     private bool releaseStarted;
 
     private void Awake()

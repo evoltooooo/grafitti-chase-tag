@@ -34,7 +34,7 @@ public class AIEvaderController
                 navigation,
                 destinationRepathDistance,
                 pathRetryInterval);
-        
+
         dropPlanner = new AIEvaderDropPlanner();
 
         evader = new AIEvader(

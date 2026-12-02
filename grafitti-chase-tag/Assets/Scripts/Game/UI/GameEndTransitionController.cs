@@ -19,7 +19,7 @@ public class GameEndTransitionController : MonoBehaviour
     [SerializeField] private RectTransform winnerTransform;
     [SerializeField] private RectTransform playAgainTransform;
     [SerializeField] private RectTransform mainMenuTransform;
-    
+
     [Header("Button Hover Components")]
     [SerializeField] private UIButtonHoverScale playAgainHover;
     [SerializeField] private UIButtonHoverScale mainMenuHover;

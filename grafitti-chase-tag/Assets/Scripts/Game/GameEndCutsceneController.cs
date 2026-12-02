@@ -110,7 +110,7 @@ public class GameEndCutsceneController : MonoBehaviour
     {
         StartCoroutine(PlayCutscene());
     }
-    
+
     private IEnumerator PlayCutscene()
     {
         string winner = useDebugWinner
@@ -137,7 +137,7 @@ public class GameEndCutsceneController : MonoBehaviour
             yield return null;
 
         videoPlayer.Play();
-    
+
         // Wait until the first video frame is available.
         while (videoPlayer.frame < 0)
             yield return null;

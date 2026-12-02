@@ -180,7 +180,7 @@ public class AIEvaderTactics
                 currentThreatDistance + MinimumClimbEscapeGain)
                 return false;
         }
-                
+
         bool hasPartialEndpoint = movement.HasPartialPathEndpoint;
         bool reachedPartialEnd = movement.ReachedPartialPathEnd;
 
@@ -207,7 +207,7 @@ public class AIEvaderTactics
             climbDebugTimer = 0.5f;
 
         }
-                
+
             Vector3 directionToWall =
                 target.InteractionPosition - context.Position;
 

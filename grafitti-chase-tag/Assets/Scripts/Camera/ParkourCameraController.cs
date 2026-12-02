@@ -54,7 +54,7 @@ public class ParkourCameraController : MonoBehaviour
         if (inputAxisController == null)
             inputAxisController =
                 GetComponent<CinemachineInputAxisController>();
-        
+
         CacheOriginalInputGains();
     }
 

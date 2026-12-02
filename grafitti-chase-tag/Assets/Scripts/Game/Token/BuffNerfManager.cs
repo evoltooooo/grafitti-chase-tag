@@ -315,7 +315,7 @@ public class BuffNerfManager : MonoBehaviour
                 // Ensure the sampled surface is inside our arena bounds.
                 if (!bounds.Contains(hit.position))
                     continue;
-                
+
                 // Calculate the actual token spawn position.
                 Vector3 candidateSpawnPosition =
                     hit.position +

@@ -11,7 +11,7 @@ public class MovementSettings : ScriptableObject
     public float walkSpeed = 2f;
     public float runSpeed = 5f;
     public float sprintSpeed = 7f;
-    
+
     [Min(0f)]
     public float sprintSpeedIncrease = 2f;
 

@@ -91,7 +91,7 @@ public class CharacterMotor : MonoBehaviour
     private bool isValidWallReboundSurface;
 
     public bool IsSprinting { get; private set; }
-    
+
     public Vector2 MovementInput { get; private set; }
 
     public float LocomotionAnimationValue { get; private set; }
@@ -129,7 +129,7 @@ public class CharacterMotor : MonoBehaviour
     {
         characterController =
             GetComponent<CharacterController>();
-        
+
         standingColliderHeight =
             characterController.height;
 
@@ -154,7 +154,7 @@ public class CharacterMotor : MonoBehaviour
         currentSprintSpeed = settings != null
             ? settings.runSpeed
             : 0f;
-        
+
         if (buffNerf == null)
         {
             buffNerf = GetComponent<CharacterBuffNerf>();
@@ -230,9 +230,9 @@ public class CharacterMotor : MonoBehaviour
     {
         if (settings == null)
             return;
-        
+
         MovementInput = movementInput;
-        
+
         UpdateSlideCollider();
 
         UpdateGroundedState();
@@ -906,7 +906,7 @@ public class CharacterMotor : MonoBehaviour
 
         return true;
     }
-    
+
     private void TryEndSlide()
     {
         if (!IsSliding)
@@ -1231,9 +1231,9 @@ public class CharacterMotor : MonoBehaviour
             settings.gravity *
             Time.deltaTime;
     }
-    
+
     private void OnControllerColliderHit(ControllerColliderHit hit)
-    {   
+    {
         if (hit.moveDirection.y < -0.3f)
             return;
 
@@ -1253,7 +1253,7 @@ public class CharacterMotor : MonoBehaviour
     // =========================================================
     // FINAL MOVEMENT
     // =========================================================
-    
+
     private void ApplyMovement()
     {
         hasWallContact = false;
@@ -1352,7 +1352,7 @@ public class CharacterMotor : MonoBehaviour
                         lastWallNormal.normalized * 0.15f,
                         lastWallNormal
                     );
-                    
+
                     horizontalVelocity =
                         reboundDirection *
                         settings.wallReboundSpeed;

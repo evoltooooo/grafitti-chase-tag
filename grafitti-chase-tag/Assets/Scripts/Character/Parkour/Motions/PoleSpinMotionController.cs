@@ -33,7 +33,7 @@ public class PoleSpinMotionController : MonoBehaviour
             stamina = GetComponent<CharacterStamina>();
 
         if (animator == null)
-            animator = GetComponentInChildren<Animator>();    
+            animator = GetComponentInChildren<Animator>();
     }
 
     private void Update()
@@ -341,7 +341,7 @@ public class PoleSpinMotionController : MonoBehaviour
 
         poleSpinClockwise =
             false;
-        
+
         waitingForTargetMatch = false;
     }
 }

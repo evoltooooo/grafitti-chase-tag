@@ -82,7 +82,7 @@ public class CharacterActionRuntime : MonoBehaviour
         // They end when the hold is released.
         if (IsHoldControlled)
             return;
-        
+
         // Normal actions remain duration-controlled.
         if (ActionDuration > 0f &&
             ActionTime >= ActionDuration)
@@ -113,7 +113,7 @@ public class CharacterActionRuntime : MonoBehaviour
 
         CurrentParkourTarget =
             default;
-        
+
         CurrentParkourActionData = null;
 
         CurrentParkourMotionProfile = null;
@@ -161,7 +161,7 @@ public class CharacterActionRuntime : MonoBehaviour
 
         ActionDuration =
             actionData.duration;
-        
+
         ActionStarted?.Invoke();
     }
 

@@ -228,7 +228,7 @@ public class CharacterVFXController : MonoBehaviour
     // =========================================================
     // LOCOMOTION DUST
     // =========================================================
-    
+
     private void UpdateLocomotionDust()
     {
         bool isMoving =
@@ -424,7 +424,7 @@ public class CharacterVFXController : MonoBehaviour
             GetJumpDustDirection()
         );
     }
-    
+
     private void PlayParkourDust()
     {
         Vector3 spawnPosition =

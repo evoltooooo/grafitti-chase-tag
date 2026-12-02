@@ -57,7 +57,7 @@ public class MainMenuTransitionController : MonoBehaviour
 
     [Header("Scale Settings")]
     [SerializeField] private float buttonStartScale = 0.85f;
-    
+
     [Header("Animation Easing")]
     [SerializeField] private Ease titleEase = Ease.OutCubic;
     [SerializeField] private Ease playEase = Ease.OutBack;
@@ -217,7 +217,7 @@ public class MainMenuTransitionController : MonoBehaviour
         // Move high score panel in from the right.
         highScoreTransform.anchoredPosition =
             originalHighScorePosition + highScoreStartOffset;
-        
+
         // Hide Guide and Settings buttons.
         guideGroup.alpha = 0f;
         settingsGroup.alpha = 0f;

@@ -152,7 +152,7 @@ public class AIChaserTactics
 
         return lowObstacleAhead;
     }
-    
+
     private void CheckVaultOpportunity(
         AIContext context,
         AIChaserState state,
@@ -259,7 +259,7 @@ public class AIChaserTactics
 
         // An intent to sprint is not enough.
         // Wait for CharacterMotor to confirm actual sprinting.
-        
+
         if (!characterMotor.IsSprinting)
         {
             return;
@@ -359,7 +359,7 @@ public class AIChaserTactics
             return;
         }
     }
-    
+
     private void CheckTicTacOpportunity(
         AIContext context,
         AIChaserState state,

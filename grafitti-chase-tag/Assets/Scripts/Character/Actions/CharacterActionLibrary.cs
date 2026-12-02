@@ -46,7 +46,7 @@ public class CharacterActionLibrary : MonoBehaviour
         CharacterActionType actionType,
         out CharacterActionData actionData)
     {
-        if (actionLookup != null &&     
+        if (actionLookup != null &&
             actionLookup.TryGetValue(
                 actionType,
                 out actionData))

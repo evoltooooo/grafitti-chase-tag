@@ -38,4 +38,4 @@ public class TrajectoryMotionProfile : ParkourMotionProfile
         return basePosition +
                Vector3.up * arc;
     }
-} 
+}

@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class ParkourEnvironmentDetector : MonoBehaviour
 {
-    [SerializeField] 
+    [SerializeField]
     [Min(0f)]
     private float wallDetectionRadius = 0.25f;
 

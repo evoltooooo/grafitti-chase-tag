@@ -28,7 +28,7 @@ public class CharacterTargetMatcher : MonoBehaviour
 
         if (actionRuntime != null)
             actionRuntime.ActionCompleted += OnActionCompleted;
-        
+
         if (vfxController == null)
             vfxController = GetComponent<CharacterVFXController>();
     }
@@ -145,7 +145,7 @@ public class CharacterTargetMatcher : MonoBehaviour
             return;
         }
 
-        
+
         AnimatorStateInfo stateInfo =
             animator.GetCurrentAnimatorStateInfo(0);
 
@@ -161,7 +161,7 @@ public class CharacterTargetMatcher : MonoBehaviour
 
         // Keep your existing CLIMB ACTIVE CLIP diagnostic below.
 
-        
+
         if (actionRuntime.CurrentParkourActionType ==
             ParkourActionType.Climb)
         {
@@ -177,7 +177,7 @@ public class CharacterTargetMatcher : MonoBehaviour
                     clip.weight.ToString("F2") + ") ";
             }
         }
-        
+
         int phaseIndex =
             FindMatchingPhase(phases, stateInfo);
 
@@ -209,7 +209,7 @@ public class CharacterTargetMatcher : MonoBehaviour
 
         float normalizedTime =
             stateInfo.normalizedTime % 1f;
-        
+
         int currentLoop =
             Mathf.FloorToInt(stateInfo.normalizedTime);
 
@@ -335,7 +335,7 @@ public class CharacterTargetMatcher : MonoBehaviour
 
         if (animator.isMatchingTarget)
             return;
-        
+
 
         if (actionRuntime.CurrentParkourActionType ==
             ParkourActionType.Vault)

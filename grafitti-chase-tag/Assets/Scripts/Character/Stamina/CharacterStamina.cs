@@ -42,7 +42,7 @@ public class CharacterStamina : MonoBehaviour
 
         currentStamina =
             settings.maxStamina;
-        
+
         if (buffNerf == null)
         {
             buffNerf = GetComponent<CharacterBuffNerf>();

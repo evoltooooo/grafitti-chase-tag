@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class AISteering
 {
-    
+
     public CharacterMovementIntent CreateMoveTowardIntent(
         Vector3 currentPosition,
         Vector3 targetPosition,

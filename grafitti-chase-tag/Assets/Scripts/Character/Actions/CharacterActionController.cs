@@ -15,7 +15,7 @@ public class CharacterActionController : MonoBehaviour
 
     [Header("Round Control")]
     [SerializeField] private RoundManager roundManager;
-    private bool IsRoundLocked => 
+    private bool IsRoundLocked =>
         roundManager != null && !roundManager.IsRoundActive;
 
     private void Awake()
@@ -53,7 +53,7 @@ public class CharacterActionController : MonoBehaviour
 
         if (interactionResolver == null)
         {
-            interactionResolver = GetComponent<CharacterInteractionResolver>();   
+            interactionResolver = GetComponent<CharacterInteractionResolver>();
         }
     }
 

@@ -20,7 +20,7 @@ public static class GameRecordsManager
             Application.persistentDataPath,
             "game_records.json"
         );
-    
+
     public static string GetSavePath()
     {
         return SavePath;

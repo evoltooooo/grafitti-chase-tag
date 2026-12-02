@@ -72,7 +72,7 @@ public class SceneNavigation : MonoBehaviour
     {
         PendingSceneName = null;
     }
-    
+
     private void LoadScene(string sceneName)
     {
         if (!Application.CanStreamedLevelBeLoaded(sceneName))

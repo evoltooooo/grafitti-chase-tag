@@ -55,7 +55,7 @@ public struct ParkourTarget
         ObstacleDistance =
             obstacleDistance;
 
-        PivotPosition = 
+        PivotPosition =
             pivotPosition;
 
         IsValid = true;

@@ -14,7 +14,7 @@ public class CharacterActionExecutor : MonoBehaviour
     [Header("Debug Settings")]
     [SerializeField]
     private bool allowTagForNonChasersForDebug = false;
-    
+
     public event Action<Collider> TagSucceeded;
 
     private void Awake()
@@ -60,7 +60,7 @@ public class CharacterActionExecutor : MonoBehaviour
             return false;
 
         if (!HasValidActionState(actionData))
-            return false; 
+            return false;
 
         switch (actionData.actionType)
         {
@@ -69,10 +69,10 @@ public class CharacterActionExecutor : MonoBehaviour
 
             case CharacterActionType.Slide:
                 return ExecuteSlide(actionData);
-            
+
             case CharacterActionType.Tag:
                 return ExecuteTag(actionData);
-            
+
             case CharacterActionType.WallRebound:
                 return ExecuteWallRebound(actionData);
 
@@ -276,7 +276,7 @@ public class CharacterActionExecutor : MonoBehaviour
 
         return true;
     }
-    
+
     private bool ExecuteWallRebound(
         CharacterActionData actionData)
     {

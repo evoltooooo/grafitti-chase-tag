@@ -61,7 +61,7 @@ public class GameplayCharacterSpawner : MonoBehaviour
 
         InputManager playerInputManager =
             InputManager.Instance;
-        
+
         if (stageIntroDirector != null && playerInputManager != null)
         {
             stageIntroDirector.SetInputManager(playerInputManager);
@@ -121,17 +121,17 @@ public class GameplayCharacterSpawner : MonoBehaviour
 
         CharacterMotor playerMotor =
             spawnedPlayer.GetComponent<CharacterMotor>();
-        
+
         CharacterStamina playerStamina =
             spawnedPlayer.GetComponent<CharacterStamina>();
 
         CharacterBuffNerf playerBuffNerf =
             spawnedPlayer.GetComponent<CharacterBuffNerf>();
-        
+
         // Retrieve AI status display components.
         UIBillboard aiBillboard =
             spawnedAI.GetComponentInChildren<UIBillboard>(true);
-        
+
         StaminaBarUI aiStaminaDisplay =
             spawnedAI.GetComponentInChildren<StaminaBarUI>(true);
 
@@ -170,7 +170,7 @@ public class GameplayCharacterSpawner : MonoBehaviour
             spawnedPlayer.transform,
             playerMotor
         );
-    
+
         // Assign AI billboard target.
         if (aiBillboard != null)
         {

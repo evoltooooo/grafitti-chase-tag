@@ -27,13 +27,13 @@ public class PlayerManager : MonoBehaviour
         if (characterMotor == null)
             characterMotor =
                 GetComponent<CharacterMotor>();
-        
+
         if (actionRuntime == null)
             actionRuntime =
                 GetComponent<CharacterActionRuntime>();
 
         if (actionController == null)
-            actionController = 
+            actionController =
                 GetComponent<CharacterActionController>();
     }
 

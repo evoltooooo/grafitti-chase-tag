@@ -122,7 +122,7 @@ public class PauseMenuAnimationController : MonoBehaviour
 
         PrepareInitialState();
     }
-    
+
     private void ResetButtonHoverImmediately()
     {
         resumeButtonHover.ResetHoverImmediately();
@@ -298,7 +298,7 @@ public class PauseMenuAnimationController : MonoBehaviour
     {
         if (isAnimating || isExiting)
             return;
-        
+
         pauseManager.SetPauseInputLocked(true);
 
         KillSequences();
@@ -306,7 +306,7 @@ public class PauseMenuAnimationController : MonoBehaviour
         isAnimating = true;
 
         ResetButtonHoverImmediately();
-        
+
         isConfirmationOpen = false;
 
         pauseScreenGroup.alpha = 1f;
@@ -336,7 +336,7 @@ public class PauseMenuAnimationController : MonoBehaviour
 
         resumeButtonTransform.localScale =
             resumeButtonOriginalScale * buttonStartScale;
-        
+
         settingsButtonTransform.localScale =
             settingsButtonOriginalScale * buttonStartScale;
 
@@ -478,7 +478,7 @@ public class PauseMenuAnimationController : MonoBehaviour
     {
         if (isAnimating || isExiting)
             return;
-        
+
         pauseManager.SetPauseInputLocked(true);
 
         KillSequences();
@@ -601,7 +601,7 @@ public class PauseMenuAnimationController : MonoBehaviour
     {
         if (isAnimating || isConfirmationOpen || isExiting)
             return;
-        
+
         pauseManager.SetPauseInputLocked(true);
 
         isAnimating = true;
@@ -686,7 +686,7 @@ public class PauseMenuAnimationController : MonoBehaviour
     {
         if (isAnimating || isExiting)
             return;
-        
+
         pauseManager.SetPauseInputLocked(true);
 
         isExiting = true;

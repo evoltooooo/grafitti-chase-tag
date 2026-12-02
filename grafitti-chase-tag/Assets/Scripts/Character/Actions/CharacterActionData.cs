@@ -32,7 +32,7 @@ public class CharacterActionData : ScriptableObject
 
     [Header("Timing")]
     public bool holdToExecute = false;
-    
+
     [Min(0f)]
     public float duration = 1f;
 
@@ -51,7 +51,7 @@ public class CharacterActionData : ScriptableObject
 
     public AnimationCurve movementSpeedCurve =
         AnimationCurve.Linear(0f, 1f, 1f, 0f);
-    
+
     [Header("Slide Movement")]
     [Min(0f)]
     public float slidePeakSpeed = 8f;
@@ -72,7 +72,7 @@ public class CharacterActionData : ScriptableObject
     // Linear means the boost formula controls the deceleration.
     public AnimationCurve slideMovementCurve =
         AnimationCurve.Linear(0f, 0f, 1f, 1f);
-    
+
     [Header("Action Steering")]
     [Range(0f, 1f)]
     public float steeringAmount = 0.25f;

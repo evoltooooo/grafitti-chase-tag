@@ -30,7 +30,7 @@ public class CharacterAnimator : MonoBehaviour
 
     private static readonly int ActionTypeHash =
         Animator.StringToHash("ActionType");
-    
+
     private static readonly int TagTriggerHash =
         Animator.StringToHash("Tag");
 
@@ -254,7 +254,7 @@ public class CharacterAnimator : MonoBehaviour
             );
         }
     }
-    
+
     private void OnAnimatorMove()
     {
         if (characterMotor == null ||
@@ -295,7 +295,7 @@ public class CharacterAnimator : MonoBehaviour
             deltaPosition,
             deltaRotation
         );
-    } 
+    }
 
     private void OnActionStarted()
     {
@@ -315,7 +315,7 @@ public class CharacterAnimator : MonoBehaviour
         animator.ResetTrigger(TagTriggerHash);
         animator.SetTrigger(TagTriggerHash);
 
-    }  
+    }
 
     public void PlayTaggedReaction()
     {

@@ -117,7 +117,7 @@ public class RoundManager : MonoBehaviour
         {
             case RoundState.WaitingToStart:
                 break;
-            
+
             case RoundState.RoleShuffle:
                 break;
 
@@ -417,7 +417,7 @@ public class RoundManager : MonoBehaviour
         RoundStarted?.Invoke(CurrentRound, TimeRemaining);
         TimerUpdated?.Invoke(TimeRemaining);
     }
-    
+
     private void BeginRound()
     {
         // Keep gameplay locked while preparing the round.
@@ -428,7 +428,7 @@ public class RoundManager : MonoBehaviour
 
         if (aiCharacterAnimator != null)
             aiCharacterAnimator.ResetTaggedReaction();
-            
+
         CurrentState = RoundState.WaitingToStart;
 
         if (!PositionCharactersForNewRound())
@@ -578,7 +578,7 @@ public class RoundManager : MonoBehaviour
         SwapRoles();
         BeginRound();
     }
-    
+
     private void EndSession()
     {
         if (IsSessionComplete)
@@ -667,7 +667,7 @@ public class RoundManager : MonoBehaviour
 
         if (aiActionController != null)
             aiActionController.StopForRoundTransition();
-        
+
         if (aiController != null)
             aiController.ResetForNewRound();
 

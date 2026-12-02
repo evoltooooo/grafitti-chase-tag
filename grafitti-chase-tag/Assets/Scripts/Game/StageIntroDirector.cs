@@ -65,7 +65,7 @@ public class StageIntroDirector : MonoBehaviour
 
         if (skipHintText != null)
             skipHintText.gameObject.SetActive(false);
-        
+
         // Hide gameplay HUD while the intro is playing.
         if (gameplayHUDRoot != null)
             gameplayHUDRoot.SetActive(false);
@@ -163,7 +163,7 @@ public class StageIntroDirector : MonoBehaviour
 
         CompleteIntro();
     }
-    
+
     private void CompleteIntro()
     {
         if (introCompleted)

@@ -35,7 +35,7 @@ public class ParkourTrajectoryMotionController : MonoBehaviour
             ActionMotionType.TargetMatch &&
         actionRuntime.ActionNormalizedTime >=
             vaultLandingApproachStartTime;
-    
+
     private float previousClimbForwardProgress;
 
     private void Awake()
