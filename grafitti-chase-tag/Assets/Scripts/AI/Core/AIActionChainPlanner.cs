@@ -6,13 +6,17 @@ public class AIActionChainPlanner
     {
         None,
         WaitingForJump,
-        WaitingForClimb
+        WaitingForClimb,
+        SprintingToSlide,
+        WaitingForSlide
     }
 
     private readonly CharacterStamina stamina;
 
     private ChainState state;
     private Vector3 climbInteractionPosition;
+    private float plannedSlideBaseCost;
+    private float sprintSlideStartTime;
 
     private bool jumpActionObserved;
     private bool climbActionObserved;
@@ -25,18 +29,28 @@ public class AIActionChainPlanner
     private const float JumpToClimbTimeout = 1.5f;
     private const float ChainTimeout = 3f;
     private const float ClimbCheckInterval = 0.05f;
+    private const float SlideTriggerDistance = 1.15f;
+    private const float SprintSlideTimeout = 4f;
+    private const float SprintCostSafetyFactor = 1.25f;
 
     public bool IsActive => state != ChainState.None;
 
     public string CurrentChain =>
-        IsActive ? "Jump -> Climb" : "None";
+        !IsActive ? "None" :
+        state == ChainState.SprintingToSlide || state == ChainState.WaitingForSlide
+            ? "Sprint -> Slide"
+            : "Jump -> Climb";
 
     public string CurrentStep =>
         state == ChainState.WaitingForJump
             ? "Jump"
             : state == ChainState.WaitingForClimb
                 ? "Climb"
-                : "None";
+                : state == ChainState.SprintingToSlide
+                    ? "Sprint"
+                    : state == ChainState.WaitingForSlide
+                        ? "Slide"
+                        : "None";
 
     public float PlannedStaminaCost { get; private set; }
 
@@ -126,10 +140,21 @@ public class AIActionChainPlanner
 
     public bool Update(
         AIContext context,
-        CharacterActionController actionController)
+        CharacterActionController actionController,
+        CharacterMotor characterMotor,
+        bool lowObstacleAhead,
+        float obstacleDistance)
     {
         if (!IsActive)
             return false;
+
+        if (state == ChainState.SprintingToSlide ||
+            state == ChainState.WaitingForSlide)
+        {
+            return UpdateSprintSlide(
+                context, actionController, characterMotor,
+                lowObstacleAhead, obstacleDistance);
+        }
 
         if (Time.time - chainStartTime >= ChainTimeout)
         {
@@ -224,6 +249,136 @@ public class AIActionChainPlanner
         return true;
     }
 
+
+    public bool TryStartSprintSlide(
+        AIContext context,
+        CharacterActionController actionController,
+        CharacterMotor characterMotor,
+        float obstacleDistance)
+    {
+        if (IsActive || context == null || actionController == null ||
+            characterMotor == null || !context.IsGrounded ||
+            context.IsExecutingAction || !characterMotor.IsSprinting ||
+            stamina == null || float.IsInfinity(obstacleDistance))
+        {
+            return false;
+        }
+
+        if (!actionController.TryGetActionStaminaCostPercent(
+                CharacterActionType.Slide, out float slideCostPercent))
+        {
+            return false;
+        }
+
+        float speed = Mathf.Max(0.1f, characterMotor.MaxMovementSpeed);
+        float estimatedSprintTime =
+            Mathf.Max(0f, obstacleDistance - SlideTriggerDistance) / speed;
+        float estimatedSprintCost =
+            characterMotor.SprintStaminaCostPerSecond *
+            estimatedSprintTime * SprintCostSafetyFactor;
+        float slideCost = slideCostPercent * stamina.MaxStamina;
+        float totalCost = estimatedSprintCost + slideCost;
+
+        PlannedStaminaCost = totalCost;
+        if (!stamina.CanConsume(totalCost))
+        {
+            if (Time.time - lastInsufficientStaminaLogTime >= 1f)
+            {
+                lastInsufficientStaminaLogTime = Time.time;
+                Debug.Log(
+                    $"AI ACTION CHAIN REJECTED | Sprint -> Slide | " +
+                    $"Required={totalCost:F1} | Available={AvailableStamina:F1}");
+            }
+
+            return false;
+        }
+
+        plannedSlideBaseCost = slideCost;
+        sprintSlideStartTime = Time.time;
+        chainStartTime = Time.time;
+        state = ChainState.SprintingToSlide;
+
+        Debug.Log(
+            $"AI ACTION CHAIN STARTED | Sprint -> Slide | " +
+            $"Distance={obstacleDistance:F2} | " +
+            $"EstimatedSprint={estimatedSprintCost:F1} | Slide={slideCost:F1} | " +
+            $"Total={totalCost:F1}");
+
+        return true;
+    }
+
+    private bool UpdateSprintSlide(
+        AIContext context,
+        CharacterActionController actionController,
+        CharacterMotor characterMotor,
+        bool lowObstacleAhead,
+        float obstacleDistance)
+    {
+        if (Time.time - sprintSlideStartTime >= SprintSlideTimeout)
+        {
+            Cancel("Sprint -> Slide timed out");
+            return false;
+        }
+
+        if (context.IsExecutingAction)
+        {
+            if (context.CurrentActionType == CharacterActionType.Slide ||
+                context.CurrentParkourActionType == ParkourActionType.Slide)
+            {
+                state = ChainState.WaitingForSlide;
+                return true;
+            }
+
+            Cancel($"Unexpected action interrupted Sprint -> Slide: {context.CurrentActionType}");
+            return false;
+        }
+
+        if (state == ChainState.WaitingForSlide)
+        {
+            CompleteSprintSlide();
+            return false;
+        }
+
+        if (!lowObstacleAhead)
+        {
+            Cancel("Slide obstacle no longer detected");
+            return false;
+        }
+
+        if (!characterMotor.IsSprinting)
+        {
+            Cancel("Sprint stopped before Slide range");
+            return false;
+        }
+
+        if (obstacleDistance > SlideTriggerDistance)
+            return true;
+
+        if (stamina == null || !stamina.CanConsume(plannedSlideBaseCost))
+        {
+            Cancel("Remaining Slide cost is no longer affordable");
+            return false;
+        }
+
+        if (!actionController.RequestSlide())
+        {
+            Cancel("Slide request was rejected by the action system");
+            return false;
+        }
+
+        state = ChainState.WaitingForSlide;
+        Debug.Log("AI ACTION CHAIN STEP ACCEPTED | Slide");
+        return true;
+    }
+
+    private void CompleteSprintSlide()
+    {
+        Debug.Log(
+            $"AI ACTION CHAIN COMPLETED | Sprint -> Slide | " +
+            $"PlannedCost={PlannedStaminaCost:F1}");
+        Reset();
+    }
+
     private bool TryCalculateJumpClimbCost(
         CharacterActionController actionController,
         out float totalCost)
@@ -281,7 +436,7 @@ public class AIActionChainPlanner
     private void Cancel(string reason)
     {
         Debug.LogWarning(
-            $"AI ACTION CHAIN CANCELLED | Jump -> Climb | {reason}");
+            $"AI ACTION CHAIN CANCELLED | {CurrentChain} | {reason}");
 
         Reset();
     }
@@ -304,5 +459,7 @@ public class AIActionChainPlanner
         lastClimbCheckTime = 0f;
         PlannedStaminaCost = 0f;
         plannedClimbBaseCost = 0f;
+        plannedSlideBaseCost = 0f;
+        sprintSlideStartTime = 0f;
     }
 }

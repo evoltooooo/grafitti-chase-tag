@@ -117,6 +117,10 @@ public class CharacterMotor : MonoBehaviour
                         BuffNerfEffectType.SpeedMultiplier)
                 : 1f)
             : 0f;
+    public float SprintStaminaCostPerSecond =>
+        settings != null && stamina != null
+            ? stamina.MaxStamina * settings.sprintStaminaPercentPerSecond
+            : 0f;
     public bool IsGrounded => isGrounded;
     public bool IsJumping => isJumping;
     public float JumpStaminaCost =>

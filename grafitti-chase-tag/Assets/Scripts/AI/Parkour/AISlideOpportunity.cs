@@ -31,8 +31,12 @@ public class AISlideOpportunity
         this.obstacleMask = obstacleMask;
     }
 
-    public bool HasLowObstacleAhead(AIContext context)
+    public bool TryGetLowObstacleDistance(
+        AIContext context,
+        out float obstacleDistance)
     {
+        obstacleDistance = float.PositiveInfinity;
+
         if (context == null)
             return false;
 
@@ -49,6 +53,7 @@ public class AISlideOpportunity
 
         bool lowBlocked = false;
         bool highBlocked = false;
+        float nearestHighHit = float.PositiveInfinity;
 
         // Test center and both sides. A slide opportunity exists when the
         // upper body is blocked while the lower clearance remains available.
@@ -58,8 +63,13 @@ public class AISlideOpportunity
             Vector3 lowOrigin = origin + Vector3.up * lowDetectionHeight;
             Vector3 highOrigin = origin + Vector3.up * highDetectionHeight;
 
-            lowBlocked |= Probe(lowOrigin, direction);
-            highBlocked |= Probe(highOrigin, direction);
+            lowBlocked |= Probe(lowOrigin, direction, out _);
+
+            if (Probe(highOrigin, direction, out RaycastHit highHit))
+            {
+                highBlocked = true;
+                nearestHighHit = Mathf.Min(nearestHighHit, highHit.distance);
+            }
 
             Debug.DrawRay(lowOrigin, direction * detectionDistance,
                 Color.green, 0f, false);
@@ -69,16 +79,23 @@ public class AISlideOpportunity
 
         // Require a clear lower corridor and an upper obstruction. If the
         // lower probes are blocked too, this is not a safe slide opportunity.
-        return !lowBlocked && highBlocked;
+        if (lowBlocked || !highBlocked)
+            return false;
+
+        obstacleDistance = nearestHighHit;
+        return true;
     }
 
-    private bool Probe(Vector3 origin, Vector3 direction)
+    private bool Probe(
+        Vector3 origin,
+        Vector3 direction,
+        out RaycastHit hit)
     {
         return Physics.SphereCast(
             origin,
             ProbeRadius,
             direction,
-            out _,
+            out hit,
             detectionDistance,
             obstacleMask,
             QueryTriggerInteraction.Ignore);

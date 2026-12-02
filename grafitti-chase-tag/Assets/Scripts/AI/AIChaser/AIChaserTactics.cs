@@ -22,6 +22,7 @@ public class AIChaserTactics
     private float slideCooldownTimer;
     private readonly float slideCooldown;
     private bool lowObstacleAhead;
+    private float lowObstacleDistance = float.PositiveInfinity;
 
     // CLIMB
     private float climbCheckTimer;
@@ -83,7 +84,9 @@ public class AIChaserTactics
     {
         // Continue a committed Jump -> Climb chain before considering
         // any unrelated parkour opportunity.
-        if (actionChainPlanner.Update(context, actionController))
+        if (actionChainPlanner.Update(
+                context, actionController, characterMotor,
+                lowObstacleAhead, lowObstacleDistance))
             return;
 
         if (!isAscendingPartialPath)
@@ -155,7 +158,8 @@ public class AIChaserTactics
     public bool UpdateSlideDetection(AIContext context)
     {
         lowObstacleAhead =
-            slideOpportunity.HasLowObstacleAhead(context);
+            slideOpportunity.TryGetLowObstacleDistance(
+                context, out lowObstacleDistance);
 
         return lowObstacleAhead;
     }
@@ -264,23 +268,18 @@ public class AIChaserTactics
         if (context.IsStaminaEmpty)
             return;
 
-        // An intent to sprint is not enough.
-        // Wait for CharacterMotor to confirm actual sprinting.
-
+        // Start a committed Sprint -> Slide chain only after the motor
+        // confirms that sprinting is active. The planner checks the
+        // estimated remaining sprint cost plus the configured Slide cost.
         if (!characterMotor.IsSprinting)
-        {
             return;
-        }
 
-        bool slidePerformed =
-            actionController.RequestSlide();
-
-        if (!slidePerformed)
+        if (actionChainPlanner.TryStartSprintSlide(
+                context, actionController, characterMotor,
+                lowObstacleDistance))
         {
-            return;
+            slideCooldownTimer = slideCooldown;
         }
-
-        slideCooldownTimer = slideCooldown;
     }
 
     private bool CheckClimbOpportunity(
@@ -458,6 +457,7 @@ public class AIChaserTactics
         // Slide
         slideCooldownTimer = 0f;
         lowObstacleAhead = false;
+        lowObstacleDistance = float.PositiveInfinity;
 
         // Climb
         climbCheckTimer = 0f;

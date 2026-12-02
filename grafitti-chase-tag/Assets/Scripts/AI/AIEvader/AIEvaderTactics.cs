@@ -61,6 +61,7 @@ public class AIEvaderTactics
     }
 
     private bool lowObstacleAhead;
+    private float lowObstacleDistance = float.PositiveInfinity;
 
     /// <summary>
     /// Runs the low-obstacle probe before movement intent is calculated.
@@ -69,7 +70,8 @@ public class AIEvaderTactics
     public bool UpdateSlideDetection(AIContext context)
     {
         lowObstacleAhead =
-            slideOpportunity.HasLowObstacleAhead(context);
+            slideOpportunity.TryGetLowObstacleDistance(
+                context, out lowObstacleDistance);
 
         return lowObstacleAhead;
     }
@@ -266,7 +268,9 @@ public class AIEvaderTactics
     {
         // A committed Jump -> Climb chain owns traversal until completion
         // or cancellation. Do not allow Vault/Slide checks to interrupt it.
-        if (actionChainPlanner.Update(context, actionController))
+        if (actionChainPlanner.Update(
+                context, actionController, characterMotor,
+                lowObstacleAhead, lowObstacleDistance))
             return;
 
         // A partial upward route has a specific traversal objective.
@@ -312,20 +316,17 @@ public class AIEvaderTactics
         if (!lowObstacleAhead)
             return;
 
-        // The action executor requires actual motor sprinting, not only a
-        // requested sprint intent. Wait until CharacterMotor has processed
-        // the Evader's sprint intent; this also matches the Chaser pipeline.
+        // The action executor requires actual motor sprinting. Once that
+        // is confirmed, the shared planner commits to Sprint -> Slide.
         if (!characterMotor.IsSprinting)
             return;
 
-        bool slidePerformed = actionController.RequestSlide();
-
-        if (!slidePerformed)
+        if (actionChainPlanner.TryStartSprintSlide(
+                context, actionController, characterMotor,
+                lowObstacleDistance))
         {
-            return;
+            slideCooldownTimer = slideCooldown;
         }
-
-        slideCooldownTimer = slideCooldown;
 
     }
 
@@ -334,6 +335,7 @@ public class AIEvaderTactics
         // Slide
         slideCooldownTimer = 0f;
         lowObstacleAhead = false;
+        lowObstacleDistance = float.PositiveInfinity;
 
         // Vault
         vaultCheckTimer = 0f;
