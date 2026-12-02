@@ -154,6 +154,14 @@ public class AIEvaderDestination
         float bestScore = float.NegativeInfinity;
         bool foundCandidate = false;
 
+        // Failed destinations are discouraged, not made permanently
+        // impossible. If every other candidate is unavailable, the least
+        // bad reachable fallback is still better than leaving the Evader
+        // without a destination.
+        float bestFallbackScore = float.NegativeInfinity;
+        Vector3 bestFallbackDestination = context.Position;
+        bool foundFallbackCandidate = false;
+
         for (int i = 0; i < CandidateCount; i++)
         {
             float angle = angularOffset + i * (360f / CandidateCount);
@@ -182,10 +190,8 @@ public class AIEvaderDestination
                 continue;
             }
 
-            // Avoid selecting destinations close to locations where the
-            // character previously failed to make physical progress.
-            if (IsNearFailedDestination(candidateHit.position))
-                continue;
+            bool isPreviouslyFailedDestination =
+                IsNearFailedDestination(candidateHit.position);
 
             candidatePath.ClearCorners();
 
@@ -302,6 +308,22 @@ public class AIEvaderDestination
             // Small random tie-breaker reduces deterministic route repetition.
             score += NextFloat(0f, 0.35f);
 
+            if (isPreviouslyFailedDestination)
+            {
+                // Keep failed points as a last-resort option. This avoids
+                // route starvation in narrow arenas or constrained NavMeshes.
+                score -= 6f;
+
+                if (score > bestFallbackScore)
+                {
+                    bestFallbackScore = score;
+                    bestFallbackDestination = candidateHit.position;
+                    foundFallbackCandidate = true;
+                }
+
+                continue;
+            }
+
             if (score > bestScore)
             {
                 bestScore = score;
@@ -310,7 +332,16 @@ public class AIEvaderDestination
             }
         }
 
-        return foundCandidate;
+        if (foundCandidate)
+            return true;
+
+        if (foundFallbackCandidate)
+        {
+            bestDestination = bestFallbackDestination;
+            return true;
+        }
+
+        return false;
     }
 
     private bool TrySampleExpectedFloor(

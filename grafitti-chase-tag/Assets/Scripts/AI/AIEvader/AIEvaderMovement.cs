@@ -115,8 +115,9 @@ public class AIEvaderMovement
 
         if (distanceToDestination < MinimumDestinationDistance)
         {
-
-            InvalidateDestination();
+            // Reject an unhelpfully close replacement without destroying
+            // the current route. The caller can keep following the route
+            // already established while it searches for another candidate.
             return false;
         }
 

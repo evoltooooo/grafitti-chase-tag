@@ -52,10 +52,9 @@ public class AINavigation
         Vector3 startPosition,
         Vector3 destination)
     {
-        // Clear old route state first. If any stage fails, callers must
-        // not continue following a route from an earlier destination.
-        ResetPathState();
-
+        // Build the replacement route before touching the active route.
+        // A failed re-path request must not erase a route the AI can still
+        // follow, especially during Evader escape reevaluation.
         if (!TrySampleOnExpectedFloor(
                 startPosition,
                 StartSampleRadius,
@@ -70,14 +69,12 @@ public class AINavigation
                 out Vector3[] calculatedCorners,
                 out bool isPartialPath))
         {
-            ResetPathState();
             return false;
         }
 
         if (calculatedCorners == null ||
             calculatedCorners.Length < 2)
         {
-            ResetPathState();
             return false;
         }
 

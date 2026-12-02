@@ -115,13 +115,24 @@ public class AIChaserController
             lowObstacleAhead
         );
 
-        // Keep the existing tactics update and other parkour checks.
-        UpdateTactics(
-            context,
-            actionController
-        );
+        // A valid Tag opportunity must be handled before optional parkour
+        // tactics. Otherwise Climb or Vault can start first and make the
+        // character busy before the Tag request is evaluated.
+        bool tagStarted =
+            TryTagOpponent(
+                context,
+                actionController
+            );
 
-        TryTagOpponent(context, actionController);
+        // Do not start a competing parkour action in the same frame that
+        // the Tag request was accepted.
+        if (!tagStarted)
+        {
+            UpdateTactics(
+                context,
+                actionController
+            );
+        }
     }
 
     private void UpdateState(
@@ -243,30 +254,30 @@ public class AIChaserController
 
     }
 
-    private void TryTagOpponent(
+    private bool TryTagOpponent(
         AIContext context,
         CharacterActionController actionController)
     {
         tagAttemptTimer -= Time.deltaTime;
 
         if (context.Role != CharacterRoleType.Chaser)
-            return;
+            return false;
 
         if (!context.OpponentVisible)
-            return;
+            return false;
 
         if (context.IsExecutingAction)
-            return;
+            return false;
 
         if (!context.IsGrounded)
-            return;
+            return false;
 
         if (tagDetector == null)
-            return;
+            return false;
 
         // Wait until the Tag attempt cooldown expires.
         if (tagAttemptTimer > 0f)
-            return;
+            return false;
 
         Vector3 toOpponent =
             context.OpponentPosition - context.Position;
@@ -281,7 +292,7 @@ public class AIChaserController
 
         // Do not attempt Tag while the opponent is too far away.
         if (distance > maximumTagDistance)
-            return;
+            return false;
 
         // The tag detector uses a forward-facing horizontal cone. Check
         // the same effective half-angle here so the AI does not waste a
@@ -292,7 +303,7 @@ public class AIChaserController
         if (forward.sqrMagnitude <= 0.001f ||
             toOpponent.sqrMagnitude <= 0.001f)
         {
-            return;
+            return false;
         }
 
         float angle = Vector3.Angle(
@@ -308,7 +319,7 @@ public class AIChaserController
         if (angle >
             tagDetector.EffectiveTagHalfAngle + colliderAlignmentMargin)
         {
-            return;
+            return false;
         }
 
         // Throttle attempts so the AI does not request Tag every frame.
@@ -318,5 +329,7 @@ public class AIChaserController
         tagAttemptTimer = tagPerformed
             ? TagAttemptInterval
             : 0.1f;
+
+        return tagPerformed;
     }
 }
