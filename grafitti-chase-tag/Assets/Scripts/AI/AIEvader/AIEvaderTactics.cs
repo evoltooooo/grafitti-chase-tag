@@ -70,9 +70,21 @@ public class AIEvaderTactics
     /// </summary>
     public bool UpdateSlideDetection(AIContext context)
     {
+        // Scan along the route the Evader is actually following, not only
+        // the character's facing direction. NavMesh steering and facing can
+        // differ while escaping around corners or obstacles.
+        Vector3 scanDirection = movement.HasNavigationPath
+            ? movement.CurrentWaypoint - context.Position
+            : context.Forward;
+
+        scanDirection.y = 0f;
+
+        if (scanDirection.sqrMagnitude < 0.01f)
+            scanDirection = context.Forward;
+
         lowObstacleAhead =
             slideOpportunity.TryGetLowObstacleDistance(
-                context, out lowObstacleDistance);
+                context, scanDirection, out lowObstacleDistance);
 
         return lowObstacleAhead;
     }
@@ -204,11 +216,18 @@ public class AIEvaderTactics
         CharacterActionController actionController,
         bool wantsToSprint)
     {
-        // Vault uses the shared Sprint -> Vault action chain. Only start that
-        // chain when the Evader's own decision system already wants to sprint.
-        // This prevents optional Vault checks from overriding Recover/Reposition
-        // behavior or forcing a sprint solely because a vaultable obstacle exists.
-        if (!wantsToSprint ||
+        // Vault uses the shared Sprint -> Vault action chain. Allow a useful
+        // escape Vault when a Chaser is known, even if the normal sprint
+        // distance threshold has not activated yet. Without a threat, retain
+        // the ordinary sprint gate so the Evader does not vault needlessly.
+        bool hasThreat = context.OpponentVisible ||
+            (!float.IsInfinity(context.TimeSinceOpponentSeen) &&
+             context.TimeSinceOpponentSeen <= 5f);
+
+        // A nearby vault can be necessary to escape even when the normal
+        // distance-based sprint decision has not activated yet. The planner
+        // owns the Sprint -> Vault commitment and validates its stamina cost.
+        if ((!wantsToSprint && !hasThreat) ||
             context.IsExecutingAction ||
             !context.IsGrounded ||
             context.IsStaminaEmpty ||
@@ -218,8 +237,6 @@ public class AIEvaderTactics
             return false;
         }
 
-        bool hasThreat = context.OpponentVisible ||
-            (!float.IsInfinity(context.TimeSinceOpponentSeen) && context.TimeSinceOpponentSeen <= 5f);
         Vector3 threatPosition = context.OpponentVisible
             ? context.OpponentPosition
             : context.LastKnownOpponentPosition;
@@ -256,16 +273,10 @@ public class AIEvaderTactics
                 out ParkourTarget target))
             return false;
 
-        // A safe Vault is not automatically the best escape choice.
-        // Compare its landing position against the next point on the current
-        // NavMesh route so optional parkour does not interrupt a better escape.
-        if (hasThreat && movement.HasNavigationPath &&
-            !IsVaultBetterThanCurrentRoute(
-                context.Position, movement.CurrentWaypoint,
-                target.LandingPosition, threatPosition))
-        {
-            return false;
-        }
+        // TryFindEscapeVault already validates forward alignment, safe
+        // landing space, and a positive threat-distance gain. Do not reject
+        // it by comparing against only the next NavMesh waypoint: that
+        // waypoint may be the very obstacle the Evader needs to traverse.
 
         bool chainStarted = actionChainPlanner.TryStartSprintVault(
             context,
@@ -282,39 +293,6 @@ public class AIEvaderTactics
         return true;
     }
 
-
-    private static bool IsVaultBetterThanCurrentRoute(
-        Vector3 currentPosition,
-        Vector3 currentWaypoint,
-        Vector3 vaultLanding,
-        Vector3 threatPosition)
-    {
-        Vector3 routeDirection = currentWaypoint - currentPosition;
-        routeDirection.y = 0f;
-
-        // If the waypoint is effectively at the AI's feet, there is no useful
-        // normal-route comparison to make; retain the existing Vault checks.
-        if (routeDirection.sqrMagnitude < 0.25f)
-            return true;
-
-        float routeThreatDistance = HorizontalDistance(
-            currentWaypoint, threatPosition);
-        float vaultThreatDistance = HorizontalDistance(
-            vaultLanding, threatPosition);
-
-        // Require a modest advantage so a tiny predicted gain does not trigger
-        // an action chain that interrupts ordinary escape movement.
-        const float MinimumVaultAdvantage = 0.5f;
-        return vaultThreatDistance >=
-            routeThreatDistance + MinimumVaultAdvantage;
-    }
-
-    private static float HorizontalDistance(Vector3 a, Vector3 b)
-    {
-        a.y = 0f;
-        b.y = 0f;
-        return Vector3.Distance(a, b);
-    }
 
     public void Update(
         AIContext context,

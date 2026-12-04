@@ -39,13 +39,30 @@ public class AISlideOpportunity
         AIContext context,
         out float obstacleDistance)
     {
+        return TryGetLowObstacleDistance(
+            context,
+            context != null ? context.Forward : Vector3.zero,
+            out obstacleDistance);
+    }
+
+    public bool TryGetLowObstacleDistance(
+        AIContext context,
+        Vector3 preferredDirection,
+        out float obstacleDistance)
+    {
         obstacleDistance = float.PositiveInfinity;
 
         if (context == null)
             return false;
 
-        Vector3 direction = context.Forward;
+        Vector3 direction = preferredDirection;
         direction.y = 0f;
+
+        if (direction.sqrMagnitude < 0.01f)
+        {
+            direction = context.Forward;
+            direction.y = 0f;
+        }
 
         if (direction.sqrMagnitude < 0.01f)
             return false;

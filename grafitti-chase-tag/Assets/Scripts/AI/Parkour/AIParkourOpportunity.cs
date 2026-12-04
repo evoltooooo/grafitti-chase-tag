@@ -61,7 +61,12 @@ public class AIParkourOpportunity
             if (hasThreat)
             {
                 threatGain = Vector3.Distance(sampledLanding, threatPosition) - currentThreatDistance;
-                if (threatGain < 0.2f)
+
+                // A Vault can be necessary to get through an obstacle even
+                // when its landing point does not create a large immediate
+                // distance gain. Reject only landings that move substantially
+                // closer to the Chaser; the score still favors safer distance.
+                if (threatGain < -0.5f)
                     continue;
             }
 
