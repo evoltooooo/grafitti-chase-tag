@@ -684,6 +684,7 @@ MonoBehaviour:
   settingsEase: 27
   highScoreEase: 9
   buttonAnimator: {fileID: 211616348}
+  guideDisplayController: {fileID: 211616350}
 --- !u!114 &211616350
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -707,6 +708,7 @@ MonoBehaviour:
   pagePrefabs:
   - {fileID: 2067067400983504488, guid: 9026e989022831e46a6cd246ac5c1a8f, type: 3}
   - {fileID: 2067067400983504488, guid: 9af7fa2503ca9bb40a0ab3228f803a64, type: 3}
+  - {fileID: 2067067400983504488, guid: e15d25b6cc416c24aa6fe8830b589b65, type: 3}
   - {fileID: 2067067400983504488, guid: 42d3dd79b97b6a340b45c1a39fb7e81f, type: 3}
   - {fileID: 2067067400983504488, guid: 38ee7da05c7d2524794b0d6900b16b9b, type: 3}
   - {fileID: 2067067400983504488, guid: 8b099d30a919b5245b90449ab34ac194, type: 3}

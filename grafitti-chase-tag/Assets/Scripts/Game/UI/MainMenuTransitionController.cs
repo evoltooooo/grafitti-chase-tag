@@ -69,6 +69,10 @@ public class MainMenuTransitionController : MonoBehaviour
 
     [Header("Controller References")]
     [SerializeField] private MainMenuButtonAnimator buttonAnimator;
+    [SerializeField] private GuideDisplayController guideDisplayController;
+
+    private const string FirstLaunchGuideShownKey =
+        "GraffitiChaseTag.MainMenuGuideShown";
 
     private Vector2 originalTitlePosition;
     private Vector2 originalPlayPosition;
@@ -413,7 +417,32 @@ public class MainMenuTransitionController : MonoBehaviour
 
             if (buttonAnimator != null)
                 buttonAnimator.enabled = true;
+
+            OpenGuideOnFirstLaunch();
         });
+    }
+
+    private void OpenGuideOnFirstLaunch()
+    {
+        if (PlayerPrefs.GetInt(FirstLaunchGuideShownKey, 0) != 0)
+            return;
+
+        if (guideDisplayController == null)
+        {
+            Debug.LogWarning(
+                "MAIN MENU | First-launch Guide Display is not assigned.",
+                this
+            );
+
+            return;
+        }
+
+        guideDisplayController.OpenGuide();
+
+        // Save the flag only after requesting the initial Guide opening.
+        // This prevents it from appearing automatically on later launches.
+        PlayerPrefs.SetInt(FirstLaunchGuideShownKey, 1);
+        PlayerPrefs.Save();
     }
 
     private void SetInteraction(bool interactable)

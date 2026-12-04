@@ -1065,6 +1065,7 @@ MonoBehaviour:
   pagePrefabs:
   - {fileID: 2067067400983504488, guid: 9026e989022831e46a6cd246ac5c1a8f, type: 3}
   - {fileID: 2067067400983504488, guid: 9af7fa2503ca9bb40a0ab3228f803a64, type: 3}
+  - {fileID: 2067067400983504488, guid: e15d25b6cc416c24aa6fe8830b589b65, type: 3}
   - {fileID: 2067067400983504488, guid: 42d3dd79b97b6a340b45c1a39fb7e81f, type: 3}
   - {fileID: 2067067400983504488, guid: 38ee7da05c7d2524794b0d6900b16b9b, type: 3}
   - {fileID: 2067067400983504488, guid: 8b099d30a919b5245b90449ab34ac194, type: 3}
@@ -2095,7 +2096,7 @@ MonoBehaviour:
   roundResultDuration: 6
   sceneNavigation: {fileID: 1854618609}
   roleShuffleController: {fileID: 865826467}
-  startingRole: 1
+  startingRole: 2
 --- !u!1 &214896949
 GameObject:
   m_ObjectHideFlags: 0
