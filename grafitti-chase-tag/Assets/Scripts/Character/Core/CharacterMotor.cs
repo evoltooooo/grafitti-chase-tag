@@ -86,6 +86,11 @@ public class CharacterMotor : MonoBehaviour
     private Vector3 lastWallContactPoint;
     private float lastWallReboundTime = -Mathf.Infinity;
     private Vector3 lastPhysicalHorizontalVelocity;
+
+    // Prevent a Slide or parkour action from chaining directly into
+    // an automatic Wall Rebound while its momentum is still contacting a wall.
+    private bool wallReboundSuppressedByAction;
+    private bool wallReboundAwaitingWallSeparation;
     private Vector3 wallReboundFacingDirection;
     private bool hasWallReboundFacingDirection;
     private bool isValidWallReboundSurface;
@@ -177,6 +182,47 @@ public class CharacterMotor : MonoBehaviour
 
         if (vfxController == null)
             vfxController = GetComponent<CharacterVFXController>();
+
+        if (actionRuntime != null)
+        {
+            actionRuntime.ActionStarted += OnCharacterActionStarted;
+            actionRuntime.ActionCompleted += OnCharacterActionCompleted;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (actionRuntime != null)
+        {
+            actionRuntime.ActionStarted -= OnCharacterActionStarted;
+            actionRuntime.ActionCompleted -= OnCharacterActionCompleted;
+        }
+    }
+
+    private void OnCharacterActionStarted()
+    {
+        if (actionRuntime == null)
+            return;
+
+        bool isSlide =
+            actionRuntime.CurrentActionType ==
+            CharacterActionType.Slide;
+
+        bool isParkour =
+            actionRuntime.CurrentParkourActionType !=
+            ParkourActionType.None;
+
+        if (isSlide || isParkour)
+        {
+            wallReboundSuppressedByAction = true;
+            wallReboundAwaitingWallSeparation = false;
+        }
+    }
+
+    private void OnCharacterActionCompleted()
+    {
+        if (wallReboundSuppressedByAction)
+            wallReboundAwaitingWallSeparation = true;
     }
 
     public void Tick(Vector2 movementInput, bool sprintHeld)
@@ -1281,6 +1327,27 @@ public class CharacterMotor : MonoBehaviour
 
         actualHorizontalDisplacement.y = 0f;
 
+        // A rejected/cancelled action may never raise ActionCompleted.
+        // Clear its temporary lockout when the runtime is no longer executing.
+        if (wallReboundSuppressedByAction &&
+            !wallReboundAwaitingWallSeparation &&
+            (actionRuntime == null || !actionRuntime.IsExecuting))
+        {
+            wallReboundSuppressedByAction = false;
+        }
+
+        // Keep the action lockout until the character has landed and
+        // separated from any wall contacted during Slide/parkour. This
+        // prevents airborne or leftover action momentum from chaining
+        // directly into Rebound.
+        if (wallReboundAwaitingWallSeparation &&
+            isGrounded &&
+            !hasWallContact)
+        {
+            wallReboundSuppressedByAction = false;
+            wallReboundAwaitingWallSeparation = false;
+        }
+
         // Use the physical velocity measured BEFORE this collision.
         Vector3 incomingPhysicalVelocity =
             lastPhysicalHorizontalVelocity;
@@ -1317,7 +1384,16 @@ public class CharacterMotor : MonoBehaviour
                 Time.time - lastWallReboundTime >=
                 settings.wallReboundCooldown;
 
+            // Automatic Wall Rebound is reserved for normal grounded
+            // running/sprinting. Do not trigger it from airborne momentum
+            // carried out of Vault, TicTac, or another parkour action.
+            bool basicLocomotion =
+                isGrounded &&
+                MovementInput.sqrMagnitude > 0.01f;
+
             bool canWallRebound =
+                basicLocomotion &&
+                !wallReboundSuppressedByAction &&
                 isValidWallReboundSurface &&
                 validApproachSpeed &&
                 movingIntoWall &&
@@ -1429,6 +1505,9 @@ public class CharacterMotor : MonoBehaviour
 
         isJumping = false;
 
+        wallReboundSuppressedByAction = false;
+        wallReboundAwaitingWallSeparation = false;
+
         // Restore the standing collider if Slide was interrupted.
         if (IsSliding)
         {
@@ -1514,6 +1593,9 @@ public class CharacterMotor : MonoBehaviour
 
         isJumping = false;
         pendingPostActionGroundRecovery = false;
+
+        wallReboundSuppressedByAction = false;
+        wallReboundAwaitingWallSeparation = false;
 
         hasWallContact = false;
         lastWallNormal = Vector3.zero;

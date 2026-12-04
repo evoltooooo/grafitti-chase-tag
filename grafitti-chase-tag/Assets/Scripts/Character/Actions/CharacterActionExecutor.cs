@@ -287,21 +287,23 @@ public class CharacterActionExecutor : MonoBehaviour
             return false;
         }
 
-        // Do not interrupt another action.
+        // Wall Rebound is only available from basic grounded locomotion.
+        // Parkour actions can launch the character toward a wall while
+        // airborne, but that momentum must not trigger another action.
         if (actionRuntime.IsExecuting)
             return false;
 
-        // Wall Rebound is allowed while airborne.
-        CharacterState currentState =
-            stateController.CurrentState;
-
-        bool validState =
-            currentState == CharacterState.Locomotion ||
-            currentState == CharacterState.Jumping ||
-            currentState == CharacterState.Falling;
-
-        if (!validState)
+        if (!characterMotor.IsGrounded ||
+            characterMotor.MovementInput.sqrMagnitude <= 0.01f)
+        {
             return false;
+        }
+
+        if (stateController.CurrentState !=
+            CharacterState.Locomotion)
+        {
+            return false;
+        }
 
         if (actionData.actionState !=
             CharacterState.WallRebound)
