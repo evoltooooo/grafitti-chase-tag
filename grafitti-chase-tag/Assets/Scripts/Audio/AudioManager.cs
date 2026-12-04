@@ -23,6 +23,9 @@ public class AudioManager : MonoBehaviour
     [Header("Settings Preview SFX")]
     [SerializeField] private AudioClip settingsSFXPreview;
 
+    [Header("UI Audio Source")]
+    [SerializeField] private AudioSource uiSFXSource;
+
     [Header("UI SFX")]
     [SerializeField] private AudioClip buttonHoverSFX;
     [SerializeField] private AudioClip buttonClickSFX;
@@ -95,6 +98,7 @@ public class AudioManager : MonoBehaviour
             sfxSource.outputAudioMixerGroup = sfxMixerGroup;
 
         InitializeVoicePool();
+        InitializeUISource();
 
         InitializeBGM();
     }
@@ -131,9 +135,52 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    private void InitializeUISource()
+    {
+        if (uiSFXSource == null)
+        {
+            GameObject uiAudioObject =
+                new GameObject("UI_SFX_Source");
+
+            uiAudioObject.transform.SetParent(transform);
+
+            uiSFXSource =
+                uiAudioObject.AddComponent<AudioSource>();
+        }
+
+        uiSFXSource.playOnAwake = false;
+        uiSFXSource.loop = false;
+        uiSFXSource.spatialBlend = 0f;
+        uiSFXSource.volume = sfxVolume;
+
+        if (sfxMixerGroup != null)
+            uiSFXSource.outputAudioMixerGroup = sfxMixerGroup;
+        else if (sfxSource != null)
+            uiSFXSource.outputAudioMixerGroup =
+                sfxSource.outputAudioMixerGroup;
+
+        uiSFXSource.priority =
+            sfxSource != null ? sfxSource.priority : 128;
+    }
+
+    /// <summary>
+    /// Plays interface audio independently from gameplay SFX.
+    /// This source is intentionally excluded from PauseAllSFX().
+    /// </summary>
+    private void PlayUISFX(AudioClip clip, float volumeMultiplier = 1f)
+    {
+        if (clip == null || uiSFXSource == null)
+            return;
+
+        uiSFXSource.PlayOneShot(
+            clip,
+            Mathf.Clamp01(volumeMultiplier)
+        );
+    }
+
     public void PlaySettingsSFXPreview()
     {
-        PlayConfiguredSFX(settingsSFXPreview);
+        PlayUISFX(settingsSFXPreview);
     }
 
     public void PlaySFX(
@@ -253,20 +300,21 @@ public class AudioManager : MonoBehaviour
         PlaySFX(clip, 1f, 0f);
     }
 
-    // UI
+    // UI audio uses its own source so it remains audible while gameplay SFX
+    // are paused by PauseManager.
     public void PlayButtonHover()
     {
-        PlayConfiguredSFX(buttonHoverSFX);
+        PlayUISFX(buttonHoverSFX);
     }
 
     public void PlayButtonClick()
     {
-        PlayConfiguredSFX(buttonClickSFX);
+        PlayUISFX(buttonClickSFX);
     }
 
     public void PlayButtonBack()
     {
-        PlayConfiguredSFX(buttonBackSFX);
+        PlayUISFX(buttonBackSFX);
     }
 
     // Role Shuffle
@@ -397,6 +445,15 @@ public class AudioManager : MonoBehaviour
 
         if (sfxSource != null)
             sfxSource.volume = sfxVolume;
+
+        if (uiSFXSource != null)
+            uiSFXSource.volume = sfxVolume;
+
+        for (int i = 0; i < voicePool.Count; i++)
+        {
+            if (voicePool[i] != null)
+                voicePool[i].volume = sfxVolume;
+        }
     }
 
     private void OnDestroy()

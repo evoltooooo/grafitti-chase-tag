@@ -57,7 +57,8 @@ public class AIEvaderTactics
             slideDetectionDistance,
             slideLowDetectionHeight,
             slideHighDetectionHeight,
-            slideObstacleMask);
+            slideObstacleMask,
+            characterMotor);
     }
 
     private bool lowObstacleAhead;

@@ -17,9 +17,22 @@ public class CharacterMotor : MonoBehaviour
     [SerializeField] private LayerMask wallReboundLayers;
 
     public float ColliderRadius =>
-    characterController != null
-        ? characterController.radius
-        : 0f;
+        characterController != null
+            ? characterController.radius
+            : 0f;
+
+    public float SlideColliderRadius =>
+        standingColliderRadius > 0f
+            ? Mathf.Clamp(
+                standingColliderRadius * slideColliderRadiusMultiplier,
+                0.05f,
+                standingColliderRadius)
+            : ColliderRadius;
+
+    public float SlideColliderWorldRadius =>
+        SlideColliderRadius * Mathf.Max(
+            Mathf.Abs(transform.lossyScale.x),
+            Mathf.Abs(transform.lossyScale.z));
 
     public float ColliderHeight =>
         characterController != null
@@ -32,7 +45,12 @@ public class CharacterMotor : MonoBehaviour
             : Vector3.zero;
 
     [Header("Slide Collider")]
-    [SerializeField] private float slideColliderHeight = 1.0f;
+    [SerializeField, Min(0.1f)]
+    private float slideColliderHeight = 1.0f;
+
+    [SerializeField, Range(0.5f, 1f)]
+    [Tooltip("Reduces the CharacterController radius during Slide so the AI can fit through tighter gaps.")]
+    private float slideColliderRadiusMultiplier = 0.85f;
 
     [Header("Post-Action Ground Recovery")]
     [SerializeField, Min(0f)]
@@ -63,6 +81,7 @@ public class CharacterMotor : MonoBehaviour
     private bool slideExitStarted;
 
     private float standingColliderHeight;
+    private float standingColliderRadius;
     private Vector3 standingColliderCenter;
     private Collider lastSlideRestoreBlocker;
     private bool pendingPostActionGroundRecovery;
@@ -141,6 +160,9 @@ public class CharacterMotor : MonoBehaviour
 
         standingColliderHeight =
             characterController.height;
+
+        standingColliderRadius =
+            characterController.radius;
 
         standingColliderCenter =
             characterController.center;
@@ -309,14 +331,11 @@ public class CharacterMotor : MonoBehaviour
             !IsWallReboundActionActive())
         {
             HandleHorizontalMovement(
-                hasLookDirection &&
-                lookDirection.sqrMagnitude > 0.001f
-                    ? lookDirection
-                    : worldDirection,
+                worldDirection,
                 sprintHeld,
+                faceCameraDirection,
+                lookDirection,
                 hasLookDirection
-                    ? false
-                    : faceCameraDirection
             );
         }
 
@@ -470,7 +489,9 @@ public class CharacterMotor : MonoBehaviour
     private void HandleHorizontalMovement(
         Vector3 desiredDirection,
         bool sprintHeld,
-        bool faceCameraDirection = true)
+        bool faceCameraDirection = true,
+        Vector3 lookDirection = default,
+        bool hasLookDirection = false)
     {
         desiredDirection.y = 0f;
 
@@ -567,7 +588,14 @@ public class CharacterMotor : MonoBehaviour
                 Time.deltaTime
             );
 
-        if (desiredDirection.sqrMagnitude > 0.001f)
+        if (hasLookDirection &&
+            lookDirection.sqrMagnitude > 0.001f)
+        {
+            // AI navigation direction and facing direction are independent:
+            // follow the NavMesh waypoint while looking toward the Player.
+            RotateTowards(lookDirection);
+        }
+        else if (desiredDirection.sqrMagnitude > 0.001f)
         {
             if (faceCameraDirection)
             {
@@ -852,14 +880,19 @@ public class CharacterMotor : MonoBehaviour
             return false;
         }
 
-        float minimumHeight =
-            characterController.radius * 2f;
+        float targetRadius = SlideColliderRadius;
+        float minimumHeight = targetRadius * 2f;
 
-        float targetHeight =
-            Mathf.Max(
-                slideColliderHeight,
-                minimumHeight
-            );
+        // Never make the Slide capsule taller than the standing capsule.
+        // The previous Max-only calculation could leave the collider too
+        // tall when the configured Slide height exceeded the standing height.
+        float targetHeight = Mathf.Clamp(
+            slideColliderHeight,
+            minimumHeight,
+            standingColliderHeight
+        );
+
+        characterController.radius = targetRadius;
 
         float standingBottom =
             standingColliderCenter.y -
@@ -879,6 +912,7 @@ public class CharacterMotor : MonoBehaviour
                 standingColliderCenter.z
             );
 
+        Physics.SyncTransforms();
         IsSliding = true;
 
         // Preserve the character's actual incoming movement direction.
@@ -1022,6 +1056,7 @@ public class CharacterMotor : MonoBehaviour
         if (!HasStandingColliderClearance())
             return false;
 
+        characterController.radius = standingColliderRadius;
         characterController.height = standingColliderHeight;
         characterController.center = standingColliderCenter;
         Physics.SyncTransforms();
@@ -1042,7 +1077,7 @@ public class CharacterMotor : MonoBehaviour
         );
 
         float worldHeight = standingColliderHeight * scaleY;
-        float worldRadius = characterController.radius * scaleXZ;
+        float worldRadius = standingColliderRadius * scaleXZ;
 
         float inset = Mathf.Clamp(
             characterController.skinWidth + 0.01f,
@@ -1089,12 +1124,15 @@ public class CharacterMotor : MonoBehaviour
         if (characterController == null)
             return;
 
-        float minimumHeight = characterController.radius * 2f;
+        float targetRadius = SlideColliderRadius;
+        float minimumHeight = targetRadius * 2f;
         float targetHeight = Mathf.Clamp(
             slideColliderHeight,
             minimumHeight,
             standingColliderHeight
         );
+
+        characterController.radius = targetRadius;
 
         float standingBottom =
             standingColliderCenter.y - standingColliderHeight * 0.5f;

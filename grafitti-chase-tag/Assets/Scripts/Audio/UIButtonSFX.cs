@@ -10,6 +10,11 @@ public class UIButtonSFX : MonoBehaviour, IPointerEnterHandler
 
     private Button button;
 
+    public void SetUseBackSFX(bool useBackSFX)
+    {
+        this.useBackSFX = useBackSFX;
+    }
+
     private void Awake()
     {
         button = GetComponent<Button>();

@@ -218,12 +218,47 @@ public class AIChaser
         );
     }
 
+    private const float CloseRangeStopDistance = 1.5f;
+
     private void MoveTowardDestination(
         AIContext context,
         CharacterActionController actionController,
         Vector3 destination,
         bool sprint)
     {
+        // Do not keep pushing into a stationary Player after reaching close
+        // tagging distance. Keep facing the Player so the Tag cone can align.
+        if (context.OpponentVisible)
+        {
+            Vector3 toOpponent =
+                context.OpponentPosition - context.Position;
+
+            toOpponent.y = 0f;
+
+            if (Mathf.Abs(
+                    context.OpponentPosition.y - context.Position.y) <= 1.25f &&
+                toOpponent.magnitude <= CloseRangeStopDistance)
+            {
+                Vector3 lookDirection =
+                    toOpponent.sqrMagnitude > 0.001f
+                        ? toOpponent.normalized
+                        : context.Forward;
+
+                actionController.SetMovementIntent(
+                    new CharacterMovementIntent(
+                        Vector3.zero,
+                        false,
+                        Vector2.zero,
+                        false,
+                        lookDirection,
+                        true
+                    )
+                );
+
+                return;
+            }
+        }
+
         if (isDescendingPartialPath)
         {
             Vector3 dropDirection =

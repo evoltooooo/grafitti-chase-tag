@@ -110,9 +110,45 @@ public class PauseMenuAnimationController : MonoBehaviour
             return;
         }
 
+        EnsurePauseMenuButtonSFX();
+
         CacheOriginalValues();
 
         PrepareInitialState();
+    }
+
+    private void EnsurePauseMenuButtonSFX()
+    {
+        // These references are already required by ValidateReferences().
+        // Add the audio component automatically when a button is missing it.
+        ConfigureButtonSFX(resumeButtonHover, false);
+        ConfigureButtonSFX(settingsButtonHover, false);
+        ConfigureButtonSFX(guideButtonHover, false);
+        ConfigureButtonSFX(exitButtonHover, false);
+        ConfigureButtonSFX(yesButtonHover, false);
+        ConfigureButtonSFX(noButtonHover, true);
+    }
+
+    private void ConfigureButtonSFX(
+        UIButtonHoverScale hoverComponent,
+        bool useBackSFX)
+    {
+        if (hoverComponent == null)
+            return;
+
+        Button button =
+            hoverComponent.GetComponent<Button>();
+
+        if (button == null)
+            return;
+
+        UIButtonSFX buttonSFX =
+            button.GetComponent<UIButtonSFX>();
+
+        if (buttonSFX == null)
+            buttonSFX = button.gameObject.AddComponent<UIButtonSFX>();
+
+        buttonSFX.SetUseBackSFX(useBackSFX);
     }
 
     private void ResetButtonHoverImmediately()

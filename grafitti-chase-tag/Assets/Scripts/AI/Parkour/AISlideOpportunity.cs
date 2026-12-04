@@ -11,17 +11,20 @@ public class AISlideOpportunity
     private readonly float lowDetectionHeight;
     private readonly float highDetectionHeight;
     private readonly LayerMask obstacleMask;
+    private readonly CharacterMotor characterMotor;
 
-    // Multiple lateral probes make detection less sensitive to narrow gaps,
-    // uneven obstacle geometry, and a single ray passing beside an obstacle.
+    // Small upper probes detect an overhead obstacle. The lower probe uses
+    // the actual reduced Slide capsule radius to validate the passage width.
     private const float ProbeSideOffset = 0.22f;
     private const float ProbeRadius = 0.09f;
+    private const float SlideClearanceRadiusFactor = 1f;
 
     public AISlideOpportunity(
         float detectionDistance,
         float lowDetectionHeight,
         float highDetectionHeight,
-        LayerMask obstacleMask)
+        LayerMask obstacleMask,
+        CharacterMotor characterMotor)
     {
         this.detectionDistance = Mathf.Max(0.1f, detectionDistance);
         this.lowDetectionHeight = Mathf.Max(0.01f, lowDetectionHeight);
@@ -29,6 +32,7 @@ public class AISlideOpportunity
             this.lowDetectionHeight + 0.05f,
             highDetectionHeight);
         this.obstacleMask = obstacleMask;
+        this.characterMotor = characterMotor;
     }
 
     public bool TryGetLowObstacleDistance(
@@ -51,30 +55,53 @@ public class AISlideOpportunity
         Vector3 right = Vector3.Cross(Vector3.up, direction).normalized;
         Vector3 basePosition = context.Position;
 
-        bool lowBlocked = false;
+        Vector3 lowOrigin =
+            basePosition + Vector3.up * lowDetectionHeight;
+
+        // Validate the lower corridor using a sphere approximating the
+        // reduced Slide collider. This is more reliable than three narrow
+        // rays, which could reject a valid gap because they hit side supports
+        // even when the actual Slide capsule fits through the center.
+        float slideRadius = characterMotor != null
+            ? characterMotor.SlideColliderWorldRadius
+            : ProbeRadius;
+
+        float clearanceRadius = Mathf.Max(
+            ProbeRadius,
+            slideRadius * SlideClearanceRadiusFactor);
+
+        bool lowBlocked = Physics.SphereCast(
+            lowOrigin,
+            clearanceRadius,
+            direction,
+            out _,
+            detectionDistance,
+            obstacleMask,
+            QueryTriggerInteraction.Ignore);
+
         bool highBlocked = false;
         float nearestHighHit = float.PositiveInfinity;
 
-        // Test center and both sides. A slide opportunity exists when the
-        // upper body is blocked while the lower clearance remains available.
+        // Check the overhead obstruction across the center and both sides.
         for (int i = -1; i <= 1; i++)
         {
-            Vector3 origin = basePosition + right * (i * ProbeSideOffset);
-            Vector3 lowOrigin = origin + Vector3.up * lowDetectionHeight;
-            Vector3 highOrigin = origin + Vector3.up * highDetectionHeight;
+            Vector3 origin =
+                basePosition + right * (i * ProbeSideOffset);
 
-            lowBlocked |= Probe(lowOrigin, direction, out _);
+            Vector3 highOrigin =
+                origin + Vector3.up * highDetectionHeight;
 
             if (Probe(highOrigin, direction, out RaycastHit highHit))
             {
                 highBlocked = true;
-                nearestHighHit = Mathf.Min(nearestHighHit, highHit.distance);
+                nearestHighHit = Mathf.Min(
+                    nearestHighHit,
+                    highHit.distance);
             }
-
         }
 
-        // Require a clear lower corridor and an upper obstruction. If the
-        // lower probes are blocked too, this is not a safe slide opportunity.
+        // A Slide opportunity exists only when the lower capsule corridor
+        // is clear and an overhead obstacle requires the low profile.
         if (lowBlocked || !highBlocked)
             return false;
 

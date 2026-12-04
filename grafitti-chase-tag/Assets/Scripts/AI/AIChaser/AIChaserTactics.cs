@@ -59,7 +59,8 @@ public class AIChaserTactics
             slideDetectionDistance,
             slideLowDetectionHeight,
             slideHighDetectionHeight,
-            slideObstacleMask
+            slideObstacleMask,
+            characterMotor
         );
 
         this.parkourCheckInterval = parkourCheckInterval;
@@ -88,6 +89,22 @@ public class AIChaserTactics
                 context, actionController, characterMotor,
                 lowObstacleAhead, lowObstacleDistance))
             return;
+
+        // A committed chain above is always allowed to finish. However, do
+        // not begin a new optional parkour action when the Player is already
+        // close enough for the Chaser to stop and attempt a Tag.
+        if (context.OpponentVisible)
+        {
+            Vector3 toOpponent =
+                context.OpponentPosition - context.Position;
+
+            toOpponent.y = 0f;
+
+            if (Mathf.Abs(
+                    context.OpponentPosition.y - context.Position.y) <= 1.25f &&
+                toOpponent.magnitude <= 1.5f)
+                return;
+        }
 
         if (!isAscendingPartialPath)
         {

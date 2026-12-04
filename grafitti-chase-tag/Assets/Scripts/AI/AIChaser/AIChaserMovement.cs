@@ -14,6 +14,22 @@ public class AIChaserMovement
         if (context.IsStaminaEmpty)
             return false;
 
+        // Close-range braking takes priority over obstacle preparation.
+        // Otherwise a low obstacle can keep the Chaser sprinting directly
+        // into a nearby Player who is already within tagging distance.
+        if (context.OpponentVisible)
+        {
+            Vector3 closeRangeToOpponent =
+                context.OpponentPosition - context.Position;
+
+            closeRangeToOpponent.y = 0f;
+
+            if (Mathf.Abs(
+                    context.OpponentPosition.y - context.Position.y) <= 1.25f &&
+                closeRangeToOpponent.magnitude <= 1.5f)
+                return false;
+        }
+
         // Prepare for a Slide when a low obstacle is detected.
         // This must come before the Search-state restriction.
         if (lowObstacleAhead &&
