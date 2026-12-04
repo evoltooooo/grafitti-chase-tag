@@ -12,7 +12,7 @@ public class GameEndCutsceneController : MonoBehaviour
 
     [Header("Winner Detection")]
     [SerializeField] private string playerWinnerIdentifier = "PLAYER";
-    [SerializeField] private string aiWinnerIdentifier = "AI";
+    [SerializeField] private string aiWinnerIdentifier = "LAWAN";
 
     [Header("UI References")]
     [SerializeField] private CanvasGroup winGraphicGroup;

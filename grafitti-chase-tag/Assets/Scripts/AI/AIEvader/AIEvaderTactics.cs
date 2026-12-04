@@ -200,11 +200,22 @@ public class AIEvaderTactics
 
     private bool CheckVaultOpportunity(
         AIContext context,
-        CharacterActionController actionController)
+        CharacterActionController actionController,
+        bool wantsToSprint)
     {
-        if (context.IsExecutingAction || !context.IsGrounded ||
-            context.IsStaminaEmpty || selfTransform == null || characterController == null)
+        // Vault uses the shared Sprint -> Vault action chain. Only start that
+        // chain when the Evader's own decision system already wants to sprint.
+        // This prevents optional Vault checks from overriding Recover/Reposition
+        // behavior or forcing a sprint solely because a vaultable obstacle exists.
+        if (!wantsToSprint ||
+            context.IsExecutingAction ||
+            !context.IsGrounded ||
+            context.IsStaminaEmpty ||
+            selfTransform == null ||
+            characterController == null)
+        {
             return false;
+        }
 
         bool hasThreat = context.OpponentVisible ||
             (!float.IsInfinity(context.TimeSinceOpponentSeen) && context.TimeSinceOpponentSeen <= 5f);
@@ -343,8 +354,13 @@ public class AIEvaderTactics
 
         // Vaults can be detected on complete routes when no climb traversal
         // is currently required.
-        if (CheckVaultOpportunity(context, actionController))
+        if (CheckVaultOpportunity(
+                context,
+                actionController,
+                wantsToSprint))
+        {
             return;
+        }
 
         // Full-arena awareness: Slide eligibility must not depend on a
         // limited-vision flag. The obstacle is evaluated in front of the AI.

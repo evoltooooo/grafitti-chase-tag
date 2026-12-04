@@ -1959,19 +1959,17 @@ MonoBehaviour:
   playerWinClip: {fileID: 32900000, guid: fc4e856d4a9640c498b142c16dc5bba6, type: 3}
   aiWinClip: {fileID: 32900000, guid: 87a4c7281f4f64d46aa012938509c1d6, type: 3}
   playerWinnerIdentifier: PLAYER
-  aiWinnerIdentifier: AI
+  aiWinnerIdentifier: LAWAN
   winGraphicGroup: {fileID: 2082614834}
   backgroundGroup: {fileID: 2020142505}
   resultTransition: {fileID: 417058047}
   winGraphicTransform: {fileID: 2082614831}
   winStartScale: 1.5
   winPrePopupScale: 1
-  winPopupScale: 1.2
   winSlowDuration: 0.3
   winPopupDuration: 0.18
   winSettleDuration: 0.15
   winSlowEase: 2
-  winPopupEase: 27
   winSettleEase: 3
   delayBeforeWinGraphic: 1.5
   winGraphicFadeInDuration: 0.3
@@ -2324,10 +2322,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 417058046}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1920, y: 1080}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2020142503
 MonoBehaviour:
