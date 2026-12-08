@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 
 [Serializable]
@@ -9,8 +11,20 @@ public class GameRecordsData
     public int longestEvaderStreak;
 }
 
+[Serializable]
+public class GameRecordsSaveData
+{
+    public GameRecordsData records;
+    public string signature;
+}
+
 public static class GameRecordsManager
 {
+    // This key detects ordinary local JSON edits. Because it is embedded in an
+    // offline client, it is not a guarantee against a determined attacker.
+    private const string IntegrityKey =
+        "GCT_RECORDS_INTEGRITY_V1_7F3A91C2B8D64E05A1C9F4276B30D8E2";
+
     private static GameRecordsData records;
     private static int currentEvaderStreak;
     private static bool isLoaded;
@@ -114,23 +128,178 @@ public static class GameRecordsManager
         if (isLoaded)
             return;
 
-        if (File.Exists(SavePath))
-        {
-            try
-            {
-                string json = File.ReadAllText(SavePath);
+        records = new GameRecordsData();
 
-                records =
-                    JsonUtility.FromJson<GameRecordsData>(json);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning(
-                    $"GAME RECORDS | Failed to load records: {exception.Message}"
-                );
-            }
+        if (!File.Exists(SavePath))
+        {
+            isLoaded = true;
+            return;
         }
 
+        try
+        {
+            string json = File.ReadAllText(SavePath);
+
+            GameRecordsSaveData saveData =
+                JsonUtility.FromJson<GameRecordsSaveData>(json);
+
+            // New signed format.
+            if (saveData != null && saveData.records != null)
+            {
+                if (string.IsNullOrEmpty(saveData.signature))
+                {
+                    // Unsigned wrapper: migrate its records once.
+                    records = saveData.records;
+                    SanitizeRecords();
+                    SaveRecords();
+
+                    Debug.Log(
+                        "GAME RECORDS | Legacy records migrated to signed format."
+                    );
+                }
+                else if (VerifySignature(
+                    saveData.records,
+                    saveData.signature))
+                {
+                    records = saveData.records;
+
+                    if (!AreRecordsValid(records))
+                    {
+                        RejectInvalidRecords(
+                            "The signed record data contains invalid values."
+                        );
+                    }
+                }
+                else
+                {
+                    RejectInvalidRecords(
+                        "Record integrity verification failed. The save may have been modified."
+                    );
+                }
+            }
+            else
+            {
+                // Original legacy format stored the record fields at the root.
+                GameRecordsData legacyRecords =
+                    JsonUtility.FromJson<GameRecordsData>(json);
+
+                if (legacyRecords == null)
+                {
+                    RejectInvalidRecords(
+                        "The record file could not be parsed."
+                    );
+                }
+                else
+                {
+                    records = legacyRecords;
+                    SanitizeRecords();
+                    SaveRecords();
+
+                    Debug.Log(
+                        "GAME RECORDS | Existing unsigned records migrated to signed format."
+                    );
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning(
+                $"GAME RECORDS | Failed to load or verify records: {exception.Message}"
+            );
+
+            records = new GameRecordsData();
+            SaveRecords();
+        }
+
+        if (records == null)
+            records = new GameRecordsData();
+
+        isLoaded = true;
+    }
+
+    private static void SaveRecords()
+    {
+        try
+        {
+            if (records == null)
+                records = new GameRecordsData();
+
+            string signature = GenerateSignature(records);
+
+            GameRecordsSaveData saveData =
+                new GameRecordsSaveData
+                {
+                    records = records,
+                    signature = signature
+                };
+
+            string json =
+                JsonUtility.ToJson(saveData, true);
+
+            File.WriteAllText(SavePath, json);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError(
+                $"GAME RECORDS | Failed to save records: {exception.Message}"
+            );
+        }
+    }
+
+    private static string GenerateSignature(GameRecordsData data)
+    {
+        string payload = JsonUtility.ToJson(data);
+        byte[] keyBytes = Encoding.UTF8.GetBytes(IntegrityKey);
+        byte[] payloadBytes = Encoding.UTF8.GetBytes(payload);
+
+        using (HMACSHA256 hmac = new HMACSHA256(keyBytes))
+        {
+            byte[] hash = hmac.ComputeHash(payloadBytes);
+            return BitConverter.ToString(hash).Replace("-", "");
+        }
+    }
+
+    private static bool VerifySignature(
+        GameRecordsData data,
+        string savedSignature)
+    {
+        if (data == null || string.IsNullOrEmpty(savedSignature))
+            return false;
+
+        string expectedSignature = GenerateSignature(data);
+
+        return ConstantTimeEquals(
+            expectedSignature,
+            savedSignature
+        );
+    }
+
+    // Avoid an early-exit string comparison when checking signatures.
+    private static bool ConstantTimeEquals(string first, string second)
+    {
+        if (first == null || second == null)
+            return false;
+
+        int difference = first.Length ^ second.Length;
+        int length = Math.Min(first.Length, second.Length);
+
+        for (int i = 0; i < length; i++)
+            difference |= first[i] ^ second[i];
+
+        return difference == 0;
+    }
+
+    private static bool AreRecordsValid(GameRecordsData data)
+    {
+        return data != null &&
+               data.fastestChaserTime >= 0f &&
+               !float.IsNaN(data.fastestChaserTime) &&
+               !float.IsInfinity(data.fastestChaserTime) &&
+               data.longestEvaderStreak >= 0;
+    }
+
+    private static void SanitizeRecords()
+    {
         if (records == null)
             records = new GameRecordsData();
 
@@ -143,24 +312,15 @@ public static class GameRecordsManager
 
         if (records.longestEvaderStreak < 0)
             records.longestEvaderStreak = 0;
-
-        isLoaded = true;
     }
 
-    private static void SaveRecords()
+    private static void RejectInvalidRecords(string reason)
     {
-        try
-        {
-            string json =
-                JsonUtility.ToJson(records, true);
+        Debug.LogWarning(
+            $"GAME RECORDS | {reason} Saved records have been reset to safe defaults."
+        );
 
-            File.WriteAllText(SavePath, json);
-        }
-        catch (Exception exception)
-        {
-            Debug.LogError(
-                $"GAME RECORDS | Failed to save records: {exception.Message}"
-            );
-        }
+        records = new GameRecordsData();
+        SaveRecords();
     }
 }
